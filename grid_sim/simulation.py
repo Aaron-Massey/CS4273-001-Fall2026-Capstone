@@ -233,17 +233,14 @@ class SimulationManager:
         self.paused = False
         self.stats.reset()
         self._simulation_accumulator_ms = 0.0
-        self._last_fire_spread_time_ms = 0
-
-        # Clear everything
-        self.grid = Grid()
-        self.movables.clear()
-        self.objective_cells.clear()
-        self.initial_fire_positions.clear()
-
-        # Rebuild world with new random zones
-        self._randomize_zones()
-        self._build_world()
+        now = pygame.time.get_ticks()
+        self._last_frame_time_ms = now
+        self._last_fire_spread_time_ms = now
+    
+        if self.source_map_data is not None: 
+            self.load_map(self.source_map_data)
+        else:
+            self._build_random_world()
 
     def regenerate_map(self):
         # Regeneration is allowed only before movement begins.
