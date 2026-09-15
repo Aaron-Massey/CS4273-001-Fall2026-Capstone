@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "timestamp": "2026-09-15T00:47:43",
+  "mission_name": "randomized",
+  "outcome": "partial",
+  "outcome_detail": "1 of 2 entities reached the destination.",
+  "entity_count": 2,
+  "entities": [
+    {
+      "entity_id": 1,
+      "color": [
+        0,
+        0,
+        255
+      ],
+      "stop_reason": {
+        "code": "reached_destination",
+        "label": "Mission Success",
+        "detail": "Entity successfully completed its planned path and reached the destination zone 'Objective'. Fuel remaining: 82.6/190.6 units. Health remaining: 97.0/100."
+      },
+      "movement": {
+        "steps_planned": 54,
+        "steps_taken": 54,
+        "blocked_moves": 0,
+        "efficiency": 0.6285,
+        "start_position": [
+          1,
+          1
+        ],
+        "end_position": [
+          25,
+          25
+        ],
+        "direct_distance": 33.94
+      },
+      "health": {
+        "health_remaining": 97.0,
+        "max_health": 100,
+        "fire_damage_taken": 3.0,
+        "time_in_fire_ticks": 0,
+        "time_near_fire_ticks": 1,
+        "destroyed": false
+      },
+      "fuel": {
+        "fuel_remaining": 82.6,
+        "max_fuel": 190.6,
+        "fuel_burned": 108.0,
+        "fuel_pct": 43.3,
+        "ran_out_of_fuel": false,
+        "speed_tier": "medium",
+        "total_movement_cost": 108.0
+      },
+      "navigation": {
+        "reached_destination": true,
+        "destination_zone": "Objective",
+        "objective_cell": [
+          25,
+          25
+        ],
+        "proximity_radius": 3
+      }
+    },
+    {
+      "entity_id": 2,
+      "color": [
+        0,
+        0,
+        255
+      ],
+      "stop_reason": {
+        "code": "completed_path_missed_destination",
+        "label": "Path Complete \u2014 Destination Missed",
+        "detail": "Entity completed all 0 planned step(s) but did not arrive at the destination zone. The planned path may not have extended far enough, or the entity was blocked before the final cell."
+      },
+      "movement": {
+        "steps_planned": 0,
+        "steps_taken": 0,
+        "blocked_moves": 54,
+        "efficiency": 0.0,
+        "start_position": [
+          4,
+          3
+        ],
+        "end_position": [
+          4,
+          3
+        ],
+        "direct_distance": 0.0
+      },
+      "health": {
+        "health_remaining": 100,
+        "max_health": 100,
+        "fire_damage_taken": 0,
+        "time_in_fire_ticks": 0,
+        "time_near_fire_ticks": 0,
+        "destroyed": false
+      },
+      "fuel": {
+        "fuel_remaining": 199.6,
+        "max_fuel": 199.6,
+        "fuel_burned": 0.0,
+        "fuel_pct": 100.0,
+        "ran_out_of_fuel": false,
+        "speed_tier": "medium",
+        "total_movement_cost": 0.0
+      },
+      "navigation": {
+        "reached_destination": false,
+        "destination_zone": "Objective",
+        "objective_cell": [
+          26,
+          26
+        ],
+        "proximity_radius": 2
+      }
+    }
+  ]
+}
