@@ -25,11 +25,13 @@ class SimulationTiming:
 
     @property
     def simulation_step_ms(self) -> float:
+        # Convert the configured simulation rate from ticks per second to milliseconds per step.
         return 1000.0 / self.simulation_tick_fps
 
 
 class SimulationManager:
     def __init__(self, map_data: Optional[MapData] = None):
+        # Initialize shared simulation state before loading either a random or custom world.
         self.grid = Grid()
         self.stats = SimStats()
         self.timing = SimulationTiming()
@@ -54,12 +56,14 @@ class SimulationManager:
         self.editor_map_data: Optional[MapData] = None
         self._last_export_path: Optional[str] = None
 
+        # Custom maps are rebuilt from saved data; otherwise generate a new procedural world.
         if map_data is None:
             self._build_random_world()
         else:
             self.load_map(map_data)
 
     def _build_random_world(self):
+        # Generate terrain, entities, objectives, and initial fire for a new random mission.
         self.movables = []
         self.grid = Grid()
         self.start_zone = Zone("Start", x=1, y=1, width=4, height=4, color=(40, 80, 120))
@@ -67,6 +71,7 @@ class SimulationManager:
 
         self._spawn_movables()
 
+        # Generate terrain after spawning entities so walls avoid their starting positions.
         entity_positions = [(m.x_pos, m.y_pos) for m in self.movables]
         generate_walls(self.grid, self.start_zone, self.dest_zone, entity_positions)
         self.grid.rand_gen_water()
@@ -74,6 +79,7 @@ class SimulationManager:
         self.grid.rand_gen_forest()
 
         self.objective_cells = self._build_objective_cells()
+        # Keep destination cells open so entities can enter the objective zone.
         for cell in self.dest_zone.all_cells():
             self.grid.entities.pop(cell, None)
 
@@ -86,9 +92,11 @@ class SimulationManager:
             min_entity_distance=7,
         )
         self.initial_fire_positions = list(self.grid.fire_tiles)
+        # Preserve the generated layout so it can be exported or referenced by results.
         self.source_map_data = self.export_map_data(name="randomized")
 
     def load_map(self, map_data: MapData):
+        # Translate saved map data into the runtime objects used by the simulation.
         world = build_runtime_world(map_data)
         self.grid = world.grid
         self.movables = world.movables
@@ -100,6 +108,7 @@ class SimulationManager:
         self._assign_objectives_and_metrics(randomize_metrics=False)
 
     def export_map_data(self, name: Optional[str] = None) -> MapData:
+        # Convert runtime terrain entities back into serializable map coordinates.
         walls = []
         water = []
         forest = []
@@ -115,6 +124,7 @@ class SimulationManager:
             elif cls_name == "Barrier":
                 barriers.append((x, y))
 
+        # Save each movable's original spawn location rather than its final position.
         movables = [MovableSpawnData(m.start_x, m.start_y, m.color) for m in self.movables]
         start_zone = ZoneData(
             self.start_zone.name,
@@ -146,6 +156,7 @@ class SimulationManager:
         )
 
     def _spawn_movables(self, count: int = 2):
+        # Place entities in distinct, unblocked cells inside the start zone.
         occupied = set()
         
         for _ in range(count):
@@ -170,6 +181,7 @@ class SimulationManager:
             occupied.add((sx, sy))
 
     def _build_objective_cells(self) -> List[Tuple[int, int]]:
+        # Prefer spread-out cells in the destination zone, then fill remaining open cells as needed.
         preferred_cells = [
             (self.dest_zone.x + 1, self.dest_zone.y + 1),
             (self.dest_zone.x + self.dest_zone.width - 2, self.dest_zone.y + self.dest_zone.height - 2),
@@ -195,6 +207,7 @@ class SimulationManager:
         return open_cells[: len(self.movables)]
 
     def _assign_objectives_and_metrics(self, randomize_metrics: bool):
+        # Give each entity a unique objective when possible and reset its mission tracking state.
         available = list(self.objective_cells)
         random.shuffle(available)
 
@@ -209,11 +222,13 @@ class SimulationManager:
             movable.metrics.ran_out_of_fuel = False
 
     def restore_initial_fire(self):
+        # Reset fire to the snapshot captured when the current world was created.
         self.grid.fire_tiles.clear()
         for x, y in self.initial_fire_positions:
             self.grid.add_fire(x, y)
 
     def reset(self):
+        # Return the simulation to planning state and rebuild its world data.
         self.phase = PHASE_PLANNING
         self.paused = False
         self.stats.reset()
@@ -231,6 +246,7 @@ class SimulationManager:
         self._build_world()
 
     def regenerate_map(self):
+        # Regeneration is allowed only before movement begins.
         if self.phase != PHASE_PLANNING:
             return
         self.phase = PHASE_PLANNING
@@ -251,6 +267,7 @@ class SimulationManager:
         self._build_random_world()
 
     def start(self):
+        # Begin movement with fresh timing, restored fire, and committed entity plans.
         self.phase = PHASE_MOVING
         self.paused = False
         self.stats.reset()
@@ -264,9 +281,11 @@ class SimulationManager:
             movable.start_movement()
 
     def stop(self):
+        # Signal the outer game loop to leave the simulation screen.
         self.running = False
 
     def request_back_to(self, target: str = "launcher"):
+        # Store the requested destination so the dispatcher can choose the next screen.
         self.requested_action = target
         self.stop()
 
@@ -274,9 +293,11 @@ class SimulationManager:
         self.request_back_to(target)
 
     def toggle_pause(self):
+        # Pause and resume movement without changing the current simulation phase.
         self.paused = not self.paused
 
     def update(self, now_ms: int):
+        # Accumulate frame time and run fixed-size simulation steps when enough time has elapsed.
         delta_ms = now_ms - self._last_frame_time_ms
         self._last_frame_time_ms = now_ms
 
@@ -290,14 +311,17 @@ class SimulationManager:
             self._simulation_accumulator_ms -= self.timing.simulation_step_ms
 
         if now_ms - self._last_fire_spread_time_ms >= self.timing.fire_tick_ms:
+            # Fire spreads on its own timer, independently of entity movement ticks.
             self.grid.spread_fire()
             self._last_fire_spread_time_ms = now_ms
 
     def _step_simulation(self):
+        # Advance every entity once, apply hazards, and update metrics for successful movement.
         for movable in self.movables:
             has_metrics = hasattr(movable, "metrics") and movable.metrics is not None
 
             if has_metrics and not movable.metrics.has_fuel_for_step():
+                # An entity without enough fuel cannot move but can still take fire damage.
                 if not movable.metrics.ran_out_of_fuel:
                     movable.metrics.ran_out_of_fuel = True
                 self.stats.record_step(movable, False)
@@ -314,12 +338,14 @@ class SimulationManager:
                 self._update_proximity(movable)
 
         if all(self._entity_finished(m) for m in self.movables):
+            # Export results once every entity reaches a terminal state.
             self.stats.finalize()
             self.phase = PHASE_FINISHED
             self.paused = True
             self._last_export_path = export_sim_results(self)
 
     def _update_proximity(self, movable: Movable):
+        # Record each other entity detected within the moving entity's awareness radius once.
         for other in self.movables:
             if other is movable:
                 continue
@@ -328,35 +354,43 @@ class SimulationManager:
                     movable.metrics.detected_entities.append(other)
 
     def _entity_finished(self, movable: Movable) -> bool:
+        # Completion includes reaching the goal, running out of fuel, or being otherwise done.
         metrics = getattr(movable, "metrics", None)
         return movable.is_done() or (metrics is not None and (metrics.is_out_of_fuel or metrics.ran_out_of_fuel))
 
     def selected_movables(self) -> List[Movable]:
+        # Return the entities currently targeted by planning commands.
         return [m for m in self.movables if m.selected]
 
     def handle_click(self, mouse_pos):
+        # Forward grid clicks to every movable so each can update its selection state.
         for movable in self.movables:
             movable.handle_click(mouse_pos)
 
     def handle_panel_click(self, mouse_pos) -> bool:
+        # Handle the HUD back button separately from grid interactions.
         if pygame.Rect(BACK_BUTTON_RECT).collidepoint(mouse_pos):
             self.request_back_to(getattr(self, "back_target", "launcher"))
             return True
         return False
 
     def undo_selected_plan_step(self):
+        # Remove the most recently planned step from every selected entity.
         for movable in self.selected_movables():
             movable.undo_last_step()
 
     def clear_selected_plan(self):
+        # Discard all planned movement for every selected entity.
         for movable in self.selected_movables():
             movable.clear_plan()
 
     def plan_selected_step(self, dx: int, dy: int):
+        # Add one direction step to the plans of all selected entities.
         for movable in self.selected_movables():
             movable.plan_step(dx, dy, self.grid)
 
     def _randomize_zones(self, zone_size=4, max_attempts=200):
+        # Choose separated start and destination zones so missions have meaningful travel distance.
         min_distance = (GRID_WIDTH + GRID_HEIGHT) // 2
 
         for _ in range(max_attempts):

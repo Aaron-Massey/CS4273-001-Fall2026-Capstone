@@ -4,24 +4,35 @@ import random
 from .entities import Wall
 from .terrain import Water, Barrier, Forest
 
+
 class Grid:
+    """Represents the world map and the fire/terrain state for the simulation."""
+
     def __init__(self):
-        self.entities = {}  #{(x, y): entity}
-        self.fire_tiles = set() # Mark entity as destroyed when health is depleted
+        # Maps grid coordinate tuples to entities occupying that tile.
+        self.entities = {}  # {(x, y): entity}
+
+        # Fire is tracked separately from entities because many cells can be on fire
+        # without being an actual entity object in the map.
+        self.fire_tiles = set()
+
+        # Objective cells are tiles reserved for mission goals and should not be burned.
         self.objective_cells = set()
 
     def add_entity(self, entity):
+        # Store an entity at its grid position so collision checks are fast.
         self.entities[(entity.x_pos, entity.y_pos)] = entity
 
     def is_blocked(self, x, y):
+        # A tile is blocked if an entity on it has blocking enabled.
         entity = self.entities.get((x, y))
         return entity is not None and entity.blocking
-    
+
     def get_terrain_modifier(self, x, y):
         """
         Returns the movement cost modifier for a cell.
         Forest = 2.0, everything else = 1.0.
-        
+
         Hook this into metrics.cell_movement_cost for fuel-aware pathing.
         """
         entity = self.entities.get((x, y))
@@ -35,17 +46,16 @@ class Grid:
         return isinstance(entity, Forest)
 
     def add_fire(self, x, y):
-        # Fire is stored separately from entities so it behaves like a hazard layer
+        # Fire is stored separately from entities so it behaves like a hazard layer.
         if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:
             self.fire_tiles.add((x, y))
 
     def is_fire(self, x, y):
-        # Returns True if this grid cell currently contains fire
+        # Returns True if this grid cell currently contains fire.
         return (x, y) in self.fire_tiles
 
     def is_adjacent_to_fire(self, x, y):
-        # Checks the four neighboring cells to see if the entity is near fire
-
+        # Check the four neighboring cells to see if the entity is near flames.
         directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 
         for dx, dy in directions:
@@ -59,14 +69,15 @@ class Grid:
         return False
 
     def move_entity(self, entity, new_x, new_y, ignore_blocking=False):
+        # Prevent movement outside the grid bounds.
         if not (0 <= new_x < GRID_WIDTH and 0 <= new_y < GRID_HEIGHT):
             return False
 
-        # Allowing for moving into own cell and enforcing blocking if not ignored
+        # Allow moving into your current cell, but otherwise block when a destination is occupied.
         if (
-                not ignore_blocking
-                and self.is_blocked(new_x, new_y)
-                and (new_x, new_y) != (entity.x_pos, entity.y_pos)
+            not ignore_blocking
+            and self.is_blocked(new_x, new_y)
+            and (new_x, new_y) != (entity.x_pos, entity.y_pos)
         ):
             return False
 
@@ -80,14 +91,15 @@ class Grid:
         return True
 
     def rand_gen_walls(self, count):
+        # Randomly place wall obstacles across the map without overlapping other objects.
         placed = 0
 
         while placed < count:
             x = random.randint(0, GRID_WIDTH - 1)
             y = random.randint(0, GRID_HEIGHT - 1)
 
-            if (x,y) not in self.entities:
-                self.add_entity(Wall(x,y))
+            if (x, y) not in self.entities:
+                self.add_entity(Wall(x, y))
                 placed += 1
 
     def rand_gen_water(self, body_count=3, min_body_size=4, max_body_size=10):
@@ -102,7 +114,7 @@ class Grid:
             max_body_size: maximum tiles per body
         """
         for _ in range(body_count):
-            # Pick a seed cell that is not already occupied
+            # Pick a seed cell that is not already occupied.
             attempts = 0
             while attempts < 100:
                 sx = random.randint(2, GRID_WIDTH - 3)
@@ -129,8 +141,8 @@ class Grid:
                 self.add_entity(Water(cx, cy))
                 placed.add((cx, cy))
 
-                # Expand to neighbors with some randomness for organic shape
-                for dx, dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+                # Expand to nearby cells with some randomness to create organic shapes.
+                for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
                     nx, ny = cx + dx, cy + dy
                     if (nx, ny) not in placed and random.random() < 0.7:
                         frontier.append((nx, ny))
@@ -197,13 +209,13 @@ class Grid:
                 self.add_entity(Forest(cx, cy))
                 placed.add((cx, cy))
 
-                for dx, dy in [(1,0),(-1,0),(0,1),(0,-1)]:
+                for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
                     nx, ny = cx + dx, cy + dy
                     if (nx, ny) not in placed and random.random() < 0.65:
                         frontier.append((nx, ny))
 
     def rand_gen_fire(self, movables, cluster_count=2, min_cluster_distance=6, min_entity_distance=6):
-        # Generates clustered fire tiles while keeping them away from starting entities
+        # Create clustered fire hazards away from starting entity positions.
         centers = []
 
         for _ in range(cluster_count):
@@ -212,7 +224,7 @@ class Grid:
                 cy = random.randint(0, GRID_HEIGHT - 1)
                 valid = True
 
-                # Check distance from other fire clusters
+                # Keep clusters separated from one another.
                 for ox, oy in centers:
                     dist = abs(cx - ox) + abs(cy - oy)
                     if dist < min_cluster_distance:
@@ -221,7 +233,7 @@ class Grid:
                 if not valid:
                     continue
 
-                # Check distance from movable entities
+                # Keep flames away from the starting positions of movable units.
                 for m in movables:
                     dist = abs(cx - m.x_pos) + abs(cy - m.y_pos)
                     if dist < min_entity_distance:
@@ -231,7 +243,7 @@ class Grid:
                     centers.append((cx, cy))
                     break
 
-            # Generate cluster around center
+            # Generate a small cluster around the selected center.
             cluster_size = random.randint(2, 4)
             for _ in range(cluster_size):
                 dx = random.randint(-1, 1)
@@ -244,7 +256,7 @@ class Grid:
                     continue
                 if (x, y) not in self.entities and (x, y) not in self.objective_cells:
                     self.add_fire(x, y)
-    
+
     def spread_fire(self):
         """
         Fire spreads from existing fire tiles into neighboring cells.
@@ -254,35 +266,37 @@ class Grid:
         new_fire_tiles = set(self.fire_tiles)
         directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
         for fx, fy in list(self.fire_tiles):
-             if random.random() > 0.35:
-                 continue
-             dx, dy = random.choice(directions)
-             nx, ny = fx + dx, fy + dy
-             # Prevent fire from spreading outside the map
-             if not (0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT):
+            if random.random() > 0.35:
                 continue
-             # Fire should not spread into blocked terrain (walls, water, barriers)
-             if self.is_blocked(nx, ny) or (nx, ny) in self.objective_cells:
+
+            dx, dy = random.choice(directions)
+            nx, ny = fx + dx, fy + dy
+
+            # Prevent fire from spreading outside the map.
+            if not (0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT):
                 continue
-             # Forest tiles have higher ignition chance
-             if self.is_forest(nx, ny):
-                 if random.random() < 0.8:  # 80% chance to catch forest on fire
-                     new_fire_tiles.add((nx, ny))
-             else:
-                 new_fire_tiles.add((nx, ny))
-                
+
+            # Fire should not spread into blocked terrain or objective cells.
+            if self.is_blocked(nx, ny) or (nx, ny) in self.objective_cells:
+                continue
+
+            # Forest catches fire more easily than open ground.
+            if self.is_forest(nx, ny):
+                if random.random() < 0.8:  # 80% chance to catch forest on fire
+                    new_fire_tiles.add((nx, ny))
+            else:
+                new_fire_tiles.add((nx, ny))
+
         self.fire_tiles = new_fire_tiles
-        
 
     def draw(self, window):
-
-        # Draw the grid
+        # Draw the grid lines for each row and column.
         for x in range(0, WINDOW_WIDTH, CELL_SIZE):
             pygame.draw.line(window, GRID_COLOR, (x, 0), (x, WINDOW_HEIGHT))
         for y in range(0, WINDOW_HEIGHT, CELL_SIZE):
             pygame.draw.line(window, GRID_COLOR, (0, y), (WINDOW_WIDTH, y))
 
-        # Draw fire tiles
+        # Draw all active fire tiles as orange squares.
         for fx, fy in self.fire_tiles:
             rect = pygame.Rect(
                 fx * CELL_SIZE,
@@ -292,6 +306,6 @@ class Grid:
             )
             pygame.draw.rect(window, (255, 100, 0), rect)
 
-        # Draw entities
+        # Draw all entities after the hazard layer so they appear above the map.
         for entity in self.entities.values():
             entity.draw(window)

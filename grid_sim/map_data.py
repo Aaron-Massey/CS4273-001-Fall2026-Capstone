@@ -6,12 +6,14 @@ from typing import Dict, List, Optional, Tuple
 from .config import GRID_HEIGHT, GRID_WIDTH
 
 
+# A grid coordinate is represented as (x, y).
 Cell = Tuple[int, int]
 Color = Tuple[int, int, int]
 
 
 @dataclass
 class ZoneData:
+    # Describes a rectangular region used for spawn or objective areas.
     name: str
     x: int
     y: int
@@ -22,6 +24,7 @@ class ZoneData:
 
 @dataclass
 class MovableSpawnData:
+    # A spawn point for a movable unit on the grid.
     x: int
     y: int
     color: Color = (0, 0, 255)
@@ -29,25 +32,32 @@ class MovableSpawnData:
 
 @dataclass
 class MapData:
+    # This stores the full custom map definition that can be saved to disk.
     name: str = "custom_map"
     width: int = GRID_WIDTH
     height: int = GRID_HEIGHT
+
+    # Terrain and hazard sets are tracked as lists of coordinates.
     walls: List[Cell] = field(default_factory=list)
     water: List[Cell] = field(default_factory=list)
     forest: List[Cell] = field(default_factory=list)
     barriers: List[Cell] = field(default_factory=list)
     fire: List[Cell] = field(default_factory=list)
     movables: List[MovableSpawnData] = field(default_factory=list)
+
+    # Mission-critical zones and objective cells.
     start_zone: Optional[ZoneData] = None
     dest_zone: Optional[ZoneData] = None
     objective_cells: List[Cell] = field(default_factory=list)
     metadata: Dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
+        # Convert to a JSON-friendly structure for saving/loading custom missions.
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: dict) -> "MapData":
+        # Rebuild dataclass objects from dictionary data loaded from disk.
         movables = [MovableSpawnData(**item) for item in data.get("movables", [])]
         start_zone = ZoneData(**data["start_zone"]) if data.get("start_zone") else None
         dest_zone = ZoneData(**data["dest_zone"]) if data.get("dest_zone") else None
@@ -69,6 +79,7 @@ class MapData:
 
 
 def blank_map(name: str = "custom_map") -> MapData:
+    # Make a basic map with a defined start zone, objective zone, and default spawns.
     return MapData(
         name=name,
         start_zone=ZoneData("Start", 1, 1, 4, 4, (40, 80, 120)),

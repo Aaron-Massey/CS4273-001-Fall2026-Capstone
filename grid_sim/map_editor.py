@@ -35,6 +35,7 @@ from .map_storage import load_or_create_default_map, save_custom_mission
 from .metrics import Zone
 from .terrain import Barrier, Forest, Water
 
+# Each tool corresponds to a map-editing action that can be selected by keyboard or click.
 TOOL_WALL = "wall"
 TOOL_WATER = "water"
 TOOL_FOREST = "forest"
@@ -91,12 +92,15 @@ ERROR = (255, 120, 120)
 
 @dataclass
 class MapEditorResult:
+    # Result returned when the editor closes; it tells the app whether to keep editing,
+    # test the map, or return to the launcher.
     action: str
     map_data: Optional[MapData] = None
 
 
 class MapEditor:
     def __init__(self, map_data: Optional[MapData] = None):
+        # Start with the provided map or a default one if no map was selected.
         self.map_data = map_data or load_or_create_default_map()
         self.current_tool = TOOL_WALL
         self.zone_anchor: Optional[Tuple[int, int]] = None
@@ -123,6 +127,7 @@ class MapEditor:
         self.desc_rect = pygame.Rect(0, 0, 0, 0)
 
     def run(self) -> MapEditorResult:
+        # Initialize the editor window and game loop.
         pygame.init()
         window = pygame.display.set_mode((APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT))
         pygame.display.set_caption("SWORD Map Editor")
@@ -132,6 +137,7 @@ class MapEditor:
         clock = pygame.time.Clock()
 
         while True:
+            # Handle input, then render the current editor state each frame.
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     pygame.quit()
@@ -172,6 +178,7 @@ class MapEditor:
             clock.tick(FPS)
 
     def _handle_keydown(self, key: int) -> Optional[MapEditorResult]:
+        # Keyboard shortcuts switch the active editing tool or trigger editor actions.
         if key in TOOL_KEYS:
             self.current_tool = TOOL_KEYS[key]
             self.zone_anchor = None
@@ -316,6 +323,7 @@ class MapEditor:
         return None
 
     def _apply_tool(self, cell: Tuple[int, int]):
+        # Paint the selected terrain or object onto the clicked grid cell.
         if self.current_tool == TOOL_ERASE:
             self._erase_at(cell)
             return
@@ -397,6 +405,7 @@ class MapEditor:
         return build_runtime_world(self.map_data)
 
     def _render(self, window):
+        # Draw the editable map and then the side panel that contains tool buttons.
         window.fill(PANEL_BG_COLOR)
         play_surface = window.subsurface(pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT))
         play_surface.fill(BG_COLOR)
@@ -420,6 +429,7 @@ class MapEditor:
             pygame.draw.rect(surface, (240, 240, 240), inset_rect, 2, border_radius=3)
 
     def _draw_sidebar(self, window):
+        # Build the editor sidebar with tools, actions, and the current status summary.
         panel_x = WINDOW_WIDTH
         pygame.draw.rect(window, PANEL_BG_COLOR, (panel_x, 0, HUD_PANEL_WIDTH, WINDOW_HEIGHT))
         pygame.draw.line(window, PANEL_DIVIDER_COLOR, (panel_x, 0), (panel_x, WINDOW_HEIGHT), 2)

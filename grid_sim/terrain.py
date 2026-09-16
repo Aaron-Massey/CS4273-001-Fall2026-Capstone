@@ -51,6 +51,7 @@ class Water(Entity):
     COST_MULTIPLIER = WATER_COST_MULTIPLIER
 
     def __init__(self, x_pos, y_pos):
+        # Vary the blue-green shade slightly so generated water tiles look organic.
         blue = random.randint(140, 180)
         green = random.randint(80, 120)
         water_color = (30, green, blue)
@@ -58,6 +59,7 @@ class Water(Entity):
         self.terrain_type = "water"
 
     def draw(self, window):
+        # Draw the tile background and a simple horizontal wave marker.
         rect = pygame.Rect(
             self.x_pos * CELL_SIZE,
             self.y_pos * CELL_SIZE,
@@ -94,11 +96,13 @@ class Barrier(Entity):
     COST_MULTIPLIER = BARRIER_COST_MULTIPLIER
 
     def __init__(self, x_pos, y_pos):
+        # Barriers use the blocking flag so movement and pathfinding reject the cell.
         barrier_color = (140, 50, 50)
         super().__init__(barrier_color, x_pos, y_pos, blocking=True)
         self.terrain_type = "barrier"
 
     def draw(self, window):
+        # Crossed accent lines distinguish an impassable barrier from other terrain.
         rect = pygame.Rect(
             self.x_pos * CELL_SIZE,
             self.y_pos * CELL_SIZE,
@@ -128,6 +132,7 @@ class Forest(Entity):
     CONCEALMENT_FACTOR = 0.5
 
     def __init__(self, x_pos, y_pos):
+        # Use varied green shades to avoid making every forest tile identical.
         green = random.randint(60, 100)
         red = random.randint(20, 45)
         forest_color = (red, green, 20)
@@ -135,6 +140,7 @@ class Forest(Entity):
         self.terrain_type = "forest"
 
     def draw(self, window):
+        # Render the forest tile as a background with a centered tree symbol.
         rect = pygame.Rect(
             self.x_pos * CELL_SIZE,
             self.y_pos * CELL_SIZE,
@@ -168,6 +174,7 @@ def generate_water_body(grid, center_x, center_y, size=6, movables=None, min_ent
     Generate a roughly organic water body around a center point.
     Uses a random walk / flood approach for natural shapes.
     """
+    # Candidates expand from placed cells, producing a connected irregular shape.
     placed = set()
     candidates = [(center_x, center_y)]
 
@@ -184,6 +191,7 @@ def generate_water_body(grid, center_x, center_y, size=6, movables=None, min_ent
             continue
 
         if movables:
+            # Keep water away from starting entities so generated terrain does not trap them.
             too_close = False
             for m in movables:
                 dist = abs(cx - m.x_pos) + abs(cy - m.y_pos)
@@ -197,6 +205,7 @@ def generate_water_body(grid, center_x, center_y, size=6, movables=None, min_ent
         grid.add_entity(water)
         placed.add((cx, cy))
 
+        # Add neighboring cells probabilistically to continue the water body's growth.
         for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
             nx, ny = cx + dx, cy + dy
             if (nx, ny) not in placed and random.random() < 0.65:
@@ -207,6 +216,7 @@ def generate_water_body(grid, center_x, center_y, size=6, movables=None, min_ent
 
 def generate_forest_cluster(grid, center_x, center_y, size=8, movables=None, min_entity_dist=4):
     """Generate a cluster of forest tiles."""
+    # Sample nearby coordinates repeatedly until the requested cluster size is reached.
     placed = set()
 
     for _ in range(size * 3):
@@ -228,6 +238,7 @@ def generate_forest_cluster(grid, center_x, center_y, size=8, movables=None, min
             continue
 
         if movables:
+            # Preserve clear space around movable entities for reliable spawning and movement.
             too_close = False
             for m in movables:
                 dist = abs(ox - m.x_pos) + abs(oy - m.y_pos)
@@ -246,6 +257,7 @@ def generate_forest_cluster(grid, center_x, center_y, size=8, movables=None, min
 
 def generate_barrier_line(grid, start_x, start_y, direction, length):
     """Generate a line of barrier tiles (fences, rubble)."""
+    # Step along the requested direction, stopping when the line leaves the grid.
     dx, dy = direction
     placed = set()
 

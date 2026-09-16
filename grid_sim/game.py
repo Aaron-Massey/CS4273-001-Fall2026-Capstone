@@ -1,4 +1,5 @@
 # game.py
+# This file runs the main simulation window and controls the game loop.
 import pygame
 
 from .config import APP_WINDOW_HEIGHT, APP_WINDOW_WIDTH, FPS
@@ -8,20 +9,28 @@ from .simulation import SimulationManager
 
 
 def game(simulation=None, return_action="launcher"):
+    # Initialize Pygame and open the simulation window.
     pygame.init()
 
     window = pygame.display.set_mode((APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT))
     pygame.display.set_caption("Test Sim")
 
+    # Create the clock used to regulate the frame rate.
     clock = pygame.time.Clock()
+
+    # If no simulation object was passed in, create a new one.
     if simulation is None:
         simulation = SimulationManager()
+
+    # Remember where the simulation should return after it exits.
     simulation.back_target = return_action
     input_handler = InputHandler(simulation)
     renderer = SimulationRenderer(window)
 
+    # Default result is to return to the launch screen.
     result = {"action": return_action}
 
+    # Main loop: handle input, update simulation state, render, and keep frame rate steady.
     while simulation.running:
         input_handler.handle_events(pygame.event.get())
         simulation.update(pygame.time.get_ticks())
@@ -29,6 +38,7 @@ def game(simulation=None, return_action="launcher"):
         pygame.display.flip()
         clock.tick(FPS)
 
+    # If the simulation requested a new workflow, pass that action back.
     requested = getattr(simulation, "requested_action", None)
     if requested is not None:
         if requested == "editor":
@@ -39,5 +49,6 @@ def game(simulation=None, return_action="launcher"):
         else:
             result = {"action": requested}
 
+    # Clean up the Pygame window before leaving the function.
     pygame.quit()
     return result

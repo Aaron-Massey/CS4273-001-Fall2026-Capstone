@@ -52,6 +52,7 @@ class Zone:
     color: Tuple[int, int, int] = (60, 60, 80)
 
     def contains(self, cx: int, cy: int) -> bool:
+        # Treat the zone's right and bottom edges as exclusive grid boundaries.
         return self.x <= cx < self.x + self.width and self.y <= cy < self.y + self.height
 
     def random_point(self) -> Tuple[int, int]:
@@ -61,9 +62,11 @@ class Zone:
         return (rx, ry)
 
     def center(self) -> Tuple[int, int]:
+        # Return the grid cell at the zone's approximate center.
         return (self.x + self.width // 2, self.y + self.height // 2)
 
     def all_cells(self) -> List[Tuple[int, int]]:
+        # Expand the rectangular zone into the list of cells it covers.
         cells = []
         for cx in range(self.x, self.x + self.width):
             for cy in range(self.y, self.y + self.height):
@@ -71,6 +74,7 @@ class Zone:
         return cells
 
     def draw(self, window):
+        # Convert grid coordinates to pixels before drawing the translucent zone overlay.
         rect = pygame.Rect(
             self.x * CELL_SIZE,
             self.y * CELL_SIZE,
@@ -113,6 +117,7 @@ class EntityMetrics:
 
     @property
     def fuel_pct(self) -> float:
+        # Avoid division by zero for entities configured without fuel capacity.
         if self.max_fuel <= 0:
             return 0.0
         return (self.fuel / self.max_fuel) * 100.0
@@ -127,6 +132,7 @@ class EntityMetrics:
         return self.fuel >= tier.fuel_per_step
 
     def get_speed_tier(self) -> SpeedTier:
+        # Unknown saved values fall back to the standard medium tier.
         return SPEED_TIERS.get(self.speed_tier, SPEED_TIERS["medium"])
 
     def burn_fuel_for_step(self) -> bool:
@@ -153,6 +159,7 @@ class EntityMetrics:
 
     def check_proximity(self, self_x, self_y, other_x, other_y) -> bool:
         """Returns True if (other_x, other_y) is within proximity diameter."""
+        # Euclidean distance makes diagonal awareness consistent with straight-line distance.
         dist = math.sqrt((other_x - self_x) ** 2 + (other_y - self_y) ** 2)
         return dist <= self.proximity_radius
 
@@ -164,6 +171,7 @@ class EntityMetrics:
         cell. Otherwise, falling back to the destination zone preserves the
         original zone-based behavior.
         """
+        # Prefer an assigned cell; older maps may only define a destination zone.
         if self.objective_cell is not None:
             if (x, y) == self.objective_cell:
                 self.reached_destination = True
@@ -191,6 +199,7 @@ def random_entity_metrics(
     Generate randomized metrics for an entity.
     If speed_tier is None, picks one at random.
     """
+    # Generate each entity's starting resources independently for varied simulations.
     fuel = round(random.uniform(*fuel_range), 1)
     prox = random.randint(*proximity_range)
 
@@ -217,12 +226,14 @@ def cell_movement_cost(metrics: EntityMetrics, terrain_modifier: float = 1.0) ->
     terrain_modifier: 1.0 = normal, 2.0 = rough terrain (double cost), etc.
     This is where you plug in dynamic costs later (weather, fire zones, etc).
     """
+    # Terrain changes the base fuel cost without changing the entity's speed settings.
     tier = metrics.get_speed_tier()
     return tier.fuel_per_step * terrain_modifier
 
 
 def path_total_cost(metrics: EntityMetrics, path_length: int, terrain_modifier: float = 1.0) -> float:
     """Estimate total fuel cost for a planned path before committing."""
+    # A path's estimate assumes the same terrain modifier for every cell.
     per_cell = cell_movement_cost(metrics, terrain_modifier)
     return per_cell * path_length
 
