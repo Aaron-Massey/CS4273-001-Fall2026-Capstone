@@ -12,6 +12,7 @@ from .terrain import Barrier, Forest, Water
 
 @dataclass
 class RuntimeWorld:
+    # Runtime representation of a map used by the simulation loop.
     grid: Grid
     movables: List[Movable]
     start_zone: Zone
@@ -20,6 +21,7 @@ class RuntimeWorld:
     initial_fire_positions: List[Tuple[int, int]]
 
 
+# Map data terrain fields are converted into runtime entity classes here.
 TERRAIN_FIELDS = (
     ("walls", Wall),
     ("water", Water),
@@ -29,6 +31,7 @@ TERRAIN_FIELDS = (
 
 
 def build_runtime_world(map_data: MapData) -> RuntimeWorld:
+    # Build a fresh grid from the persisted map definition.
     grid = Grid()
 
     start_zone_data = map_data.start_zone
@@ -36,6 +39,7 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
     if start_zone_data is None or dest_zone_data is None:
         raise ValueError("Map must include both a start zone and a destination zone.")
 
+    # Convert editor-zone metadata into simulation Zone objects.
     start_zone = Zone(
         start_zone_data.name,
         start_zone_data.x,
@@ -53,11 +57,13 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
         dest_zone_data.color,
     )
 
+    # Add terrain tiles to the map grid.
     for field_name, entity_cls in TERRAIN_FIELDS:
         for x, y in getattr(map_data, field_name):
             if (x, y) not in grid.entities:
                 grid.add_entity(entity_cls(x, y))
 
+    # Spawn all moveable actors and place them on the grid.
     movables: List[Movable] = []
     for movable_data in map_data.movables:
         grid.entities.pop((movable_data.x, movable_data.y), None)
@@ -65,12 +71,15 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
         movables.append(movable)
         grid.add_entity(movable)
 
+    # Objective cells are part of the map but are not rendered as terrain entities.
     objective_cells = list(map_data.objective_cells)
     for cell in objective_cells:
         grid.entities.pop(cell, None)
 
+    # Destination cells are treated as the main objective region for the current scenario.
     grid.objective_cells = set(dest_zone.all_cells())
 
+    # Add fire hazards to the map while excluding objective cells.
     fire_positions: List[Tuple[int, int]] = []
     for x, y in map_data.fire:
         if (x, y) in grid.objective_cells:

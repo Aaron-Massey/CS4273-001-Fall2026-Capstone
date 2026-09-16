@@ -17,12 +17,15 @@ class SimStats:
     """
 
     def __init__(self):
+        # Start with no recorded entity data for the current simulation run.
         self.reset()
 
     def reset(self):
+        # The dictionary is keyed by entity identity so each entity keeps its own history.
         self._data = {}
 
     def _ensure(self, entity):
+        # Lazily create a statistics record when an entity takes its first simulation step.
         eid = id(entity)
         if eid not in self._data:
             self._data[eid] = {
@@ -38,6 +41,7 @@ class SimStats:
 
     def record_step(self, entity, moved: bool):
         """Call every time advance_one_step is called for an entity."""
+        # Successful moves update the path history; blocked moves increment collision counts.
         d = self._ensure(entity)
         if moved:
             d["steps_taken"] += 1
@@ -47,6 +51,7 @@ class SimStats:
 
     def finalize(self):
         """Call once when all entities finish. Computes final metrics."""
+        # Capture final positions and calculate straight-line efficiency for each entity.
         for d in self._data.values():
             entity = d["entity"]
             d["finished"] = entity.is_done()
@@ -57,6 +62,7 @@ class SimStats:
             d["direct_dist"] = math.sqrt((ex - sx) ** 2 + (ey - sy) ** 2)
 
             if d["steps_taken"] > 0:
+                # Efficiency compares direct distance with the number of movement steps used.
                 d["efficiency"] = d["direct_dist"] / d["steps_taken"]
             else:
                 d["efficiency"] = 0.0
@@ -66,6 +72,7 @@ class SimStats:
         if not self._data:
             return
 
+        # Dim the simulation behind the summary so the results remain readable.
         overlay = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
         overlay.fill((20, 20, 28, 220))
         window.blit(overlay, (0, 0))
@@ -78,7 +85,7 @@ class SimStats:
 
         pygame.draw.line(window, (60, 60, 80), (40, 55), (WINDOW_WIDTH - 40, 55), 2)
 
-        # Draw a card for each entity
+        # Draw one fixed-size summary card for each tracked entity.
         card_y = 70
         card_margin = 20
         card_width = WINDOW_WIDTH - card_margin * 2
@@ -114,7 +121,7 @@ class SimStats:
             badge = font.render(badge_text, True, badge_color)
             window.blit(badge, (cx + card_width - badge.get_width() - 16, cy + 8))
 
-            # Stats layout: 3 columns
+            # Divide each card into movement, position, and entity-metric columns.
             col1_x = cx + 16
             col2_x = cx + card_width // 3
             col3_x = cx + (card_width * 2) // 3
@@ -135,7 +142,7 @@ class SimStats:
             self._draw_stat(window, stat_font, "Time in Fire", str(entity.time_in_fire), col2_x, row_y + row_h * 4)
             self._draw_stat(window, stat_font, "Fire Damage", f"{entity.fire_damage_taken:.1f}", col2_x, row_y + row_h * 5)
 
-            # Column 3: Metrics (from EntityMetrics if available)
+            # Column 3 uses optional EntityMetrics data when the entity provides it.
             has_metrics = hasattr(entity, "metrics") and entity.metrics is not None
             if has_metrics:
                 m = entity.metrics
@@ -145,7 +152,7 @@ class SimStats:
                 self._draw_stat(window, stat_font, "Move Cost", f"{m.total_movement_cost:.1f}", col3_x, row_y + row_h * 3)
                 self._draw_stat(window, stat_font, "Proximity", f"{m.proximity_radius} cells", col3_x, row_y + row_h * 4)
 
-                # Destination zone status
+                # Show whether the entity reached its assigned destination zone.
                 if m.destination_zone:
                     zone_status = "REACHED" if m.reached_destination else "MISSED"
                     zone_color = (90, 220, 140) if m.reached_destination else (240, 120, 120)
@@ -153,7 +160,7 @@ class SimStats:
                     zone_surf = stat_font.render(zone_label, True, zone_color)
                     window.blit(zone_surf, (col3_x, row_y + row_h * 5))
 
-                # Fuel bar
+                # Represent remaining fuel as a colored horizontal progress bar.
                 bar_x = col3_x
                 bar_y = row_y + row_h * 6 + 4
                 bar_w = card_width // 3 - 30
@@ -163,14 +170,14 @@ class SimStats:
                 fuel_color = (90, 220, 140) if m.fuel_pct > 50 else (255, 220, 120) if m.fuel_pct > 25 else (240, 120, 120)
                 pygame.draw.rect(window, fuel_color, (bar_x, bar_y, fill_w, bar_h), border_radius=3)
 
-                # Out-of-fuel indicator
+                # Add an explicit warning when the entity could not continue moving.
                 if m.ran_out_of_fuel:
                     oof_surf = stat_font.render("OUT OF FUEL", True, (240, 120, 120))
                     window.blit(oof_surf, (bar_x, bar_y + bar_h + 6))
             else:
                 self._draw_stat(window, stat_font, "Metrics", "N/A", col3_x, row_y)
 
-        # Footer
+        # Keep reset instructions and the optional exported-file path at the bottom of the screen.
         hint = font.render("R = reset  |  Enter = run again", True, (100, 100, 130))
         hint_rect = hint.get_rect(centerx=WINDOW_WIDTH // 2, y=WINDOW_HEIGHT - 28)
         window.blit(hint, hint_rect)
@@ -181,6 +188,7 @@ class SimStats:
             window.blit(export_surf, export_rect)
 
     def _draw_stat(self, window, font, name, value, x, y):
+        # Render a muted label followed by its brighter value at the requested position.
         name_surf = font.render(f"{name}:", True, (140, 140, 170))
         val_surf = font.render(value, True, (220, 220, 240))
         window.blit(name_surf, (x, y))

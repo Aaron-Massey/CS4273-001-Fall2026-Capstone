@@ -3,7 +3,7 @@ import sys
 import pygame
 
 
-# Config stuff
+# Window, timing, and color settings for the prototype.
 WIDTH = 1000
 HEIGHT = 600
 FPS = 60
@@ -17,10 +17,10 @@ ENTITY_COLOR = (240, 120, 120)
 TARGET_COLOR = (255, 220, 120)
 
 ENTITY_RADIUS = 14
-ENTITY_SPEED_PX_PER_SEC = 220.0  # Movement speed
+ENTITY_SPEED_PX_PER_SEC = 220.0  # Movement speed in pixels per second.
 
 
-# Helper functions
+# Convert numeric coordinates into Pygame vectors used by the movement code.
 def vec2(x, y) -> pygame.Vector2:
     return pygame.Vector2(float(x), float(y))
 
@@ -30,7 +30,7 @@ def move_toward(current: pygame.Vector2, target: pygame.Vector2, max_step: float
     Move current toward target by at most max_step (in pixels).
     Returns the new position.
     """
-    # Moves current toward target by at most max_step (in pixels) and returns the new position
+    # Move directly to the target when the remaining distance fits in this frame.
     to_target = target - current
     dist = to_target.length()
 
@@ -40,7 +40,7 @@ def move_toward(current: pygame.Vector2, target: pygame.Vector2, max_step: float
     return current + to_target.normalize() * max_step
 
 
-# Main block, this will be split into different classes soon
+# Run the waypoint movement demo and its Pygame event/render loop.
 def main():
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -48,7 +48,7 @@ def main():
     clock = pygame.time.Clock()
     font = pygame.font.SysFont(None, 24)
 
-    # List of waypoints and an end point. Path is fixed
+    # The entity follows this fixed sequence of grid-independent screen coordinates.
     path = [
         vec2(120, 450),
         vec2(200, 180),
@@ -62,69 +62,69 @@ def main():
     end_pos = path[-1]
 
     entity_pos = start_pos.copy()
-    waypoint_index = 1  # Next target
+    waypoint_index = 1  # Index of the next waypoint to reach.
 
     paused = False
     finished = False
 
     running = True
     while running:
+        # Convert Pygame's frame duration from milliseconds to seconds for movement.
         dt = clock.tick(FPS) / 1000.0  # Seconds since last frame
 
-        # Main events (will almost 100% get outsourced from this file)
+        # Process window and keyboard events before updating the entity.
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
 
-            # Main user "functions"
+            # Keyboard shortcuts control the prototype's lifecycle.
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     running = False
                 elif event.key == pygame.K_SPACE:
                     paused = not paused
                 elif event.key == pygame.K_r:
-                    # Reset
+                    # Restore the entity and all state flags to the initial waypoint.
                     entity_pos = start_pos.copy()
                     waypoint_index = 1
                     paused = False
                     finished = False
 
-        # Update
+        # Advance toward the current waypoint only while the demo is active.
         if not paused and not finished:
             target = path[waypoint_index]
             step = ENTITY_SPEED_PX_PER_SEC * dt
             entity_pos = move_toward(entity_pos, target, step)
 
-            # Go to next waypoint if we've reached the target or stop at the end
+            # Advance to the next waypoint, or mark the path complete at the endpoint.
             if entity_pos == target:
                 if waypoint_index < len(path) - 1:
                     waypoint_index += 1
                 else:
                     finished = True
 
-        # Rendering BS
+        # Redraw the entire frame from the current simulation state.
         screen.fill(BG_COLOR)
 
-        # Drawing path lines
+        # Draw the fixed route behind all entities and markers.
         pygame.draw.lines(screen, PATH_COLOR, False, [(p.x, p.y) for p in path], 4)
 
-        # Drawing waypoints
-        # i is the index here and p is the object itself
+        # Draw regular waypoints and use a distinct marker for the final destination.
         for i, p in enumerate(path):
             if i == len(path) - 1:
                 pygame.draw.circle(screen, ENDPOINT_COLOR, (int(p.x), int(p.y)), 10)
             else:
                 pygame.draw.circle(screen, WAYPOINT_COLOR, (int(p.x), int(p.y)), 8)
 
-        # Drawing current target waypoint (if not finished)
+        # Outline the waypoint currently being pursued until the route is complete.
         if not finished:
             t = path[waypoint_index]
             pygame.draw.circle(screen, TARGET_COLOR, (int(t.x), int(t.y)), 14, 2)
 
-        # Drawing super basic entity
+        # Draw the moving entity on top of the route and terrain markers.
         pygame.draw.circle(screen, ENTITY_COLOR, (int(entity_pos.x), int(entity_pos.y)), ENTITY_RADIUS)
 
-        # HUD text (completely unnecessary but fun anyways)
+        # Display status, progress, destination coordinates, and available controls.
         status = "PAUSED" if paused else ("FINISHED" if finished else "RUNNING")
         hud_lines = [
             f"Status: {status}",
@@ -139,6 +139,7 @@ def main():
 
         pygame.display.flip()
 
+    # Release Pygame resources before terminating the prototype process.
     pygame.quit()
     sys.exit()
 

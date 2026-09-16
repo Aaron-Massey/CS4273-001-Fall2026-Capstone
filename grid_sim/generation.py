@@ -14,18 +14,17 @@ from perlin_numpy import generate_fractal_noise_2d
 from .config import GRID_WIDTH, GRID_HEIGHT
 from .entities import Wall
 
-# Base resolution — lower = larger blobs, higher = finer
-NOISE_RES = (4, 4) 
+# Base resolution — lower = larger blobs, higher = finer detail.
+NOISE_RES = (4, 4)
 
-# Layers of detail — more = rougher edges
-OCTAVES = 3  
+# Layers of detail — more octaves create rougher, more natural edges.
+OCTAVES = 3
 
-# Amplitude falloff per octave (0–1)
+# Amplitude falloff per octave, controlling how strongly each layer affects the result.
 PERSISTENCE = 0.5
 
-# Noise above this becomes a wall (raise = more walls)
-WALL_THRESHOLD = 0.1     
-
+# Noise above this threshold becomes a wall; lower threshold means more obstacles.
+WALL_THRESHOLD = 0.1
 
 
 # Parameters:
@@ -74,13 +73,14 @@ def _carve_zone(walls, zone):
 # Returns:
 # A set of wall coordinates, or None if any entity is cut off from the objective
 def _generate_noise_walls(start_zone, dest_zone, entity_positions):
-    
+    # Scale the generated noise field so it can cover the full grid while preserving
+    # the pattern size defined by NOISE_RES and OCTAVES.
     factor = NOISE_RES[0] * (2 ** (OCTAVES - 1))
     gen_h = ((GRID_HEIGHT + factor - 1) // factor) * factor
     gen_w = ((GRID_WIDTH + factor - 1) // factor) * factor
 
-    # generate_fractal_noise_2d() generates a 32x32 array of floats (each)
-    # value from [-1,1]. This is the pattern.
+    # generate_fractal_noise_2d() creates a 2D array of floats in the range [-1, 1].
+    # This acts like a procedural terrain mask for where walls should appear.
     noise = generate_fractal_noise_2d(
         shape=(gen_h, gen_w),
         res=NOISE_RES,
@@ -89,44 +89,37 @@ def _generate_noise_walls(start_zone, dest_zone, entity_positions):
     )
     # Note: Two or more arrays/patterns can be layered over each other, if desired.
 
-    # Noise is cropped to grid size (imported from .config)
+    # Crop the generated noise map to the actual grid size to match the simulation field.
     noise = noise[:GRID_HEIGHT, :GRID_WIDTH]
 
-    # The noise pattern is converted to walls. Everything above WALL_THRESHOLD
-    # (default: 0.1) is converted into walls, while everything below is not.
+    # Convert the noise field into wall cells. Values above the cutoff become barriers.
     walls = set()
     for y in range(GRID_HEIGHT):
         for x in range(GRID_WIDTH):
-
             if noise[y, x] > WALL_THRESHOLD:
                 walls.add((x, y))
 
-            # Note: More conditions may be added above for different types of 
-            # entities (TREE_THRESHOLD, WATER_THRESHOLD, etc.). It will be 
-            # integrated into the existing perlin pattern.
+            # Additional terrain rules could be added here later for different tile types.
 
-    # Remove walls that landed inside start zone, objective zone, or entity spawn
+    # Keep spawn and objective areas open so entities can always start and finish there.
     _carve_zone(walls, start_zone)
     _carve_zone(walls, dest_zone)
     for ex, ey in entity_positions:
         walls.discard((ex, ey))
 
-    # Collect open cells. Later, there will be a check to ensure that every 
-    # entity can reach the destination.
+    # Build the set of traversable cells for connectivity validation.
     open_cells = set()
     for x in range(GRID_WIDTH):
         for y in range(GRID_HEIGHT):
             if (x, y) not in walls:
                 open_cells.add((x, y))
 
-    # The target cell that entities need to be able to reach (inside objective)
+    # The objective is evaluated from the center tile of the destination zone.
     dest_cx = dest_zone.x + dest_zone.width // 2
     dest_cy = dest_zone.y + dest_zone.height // 2
 
-    #_flood_fill() returns the set of reachable cells from an entity.
-    # If the set does not include the target cell, it is unreachable,
-    # and generatee_walls() calls _generate_noise_cells() again until
-    # all entities can reach the objective.
+    # Every entity must be able to reach the objective through open cells.
+    # If not, the generated wall set is rejected and regenerated.
     for ex, ey in entity_positions:
         reachable = _flood_fill(open_cells, (ex, ey))
         if (dest_cx, dest_cy) not in reachable:
@@ -144,6 +137,7 @@ def _generate_noise_walls(start_zone, dest_zone, entity_positions):
 # Returns:
 # Nothing — places Wall entities directly on the grid
 def generate_walls(grid, start_zone, dest_zone, entity_positions):
+    # Retry until the wall pattern leaves every entity connected to the objective.
     walls = None
     while walls is None:
         walls = _generate_noise_walls(start_zone, dest_zone, entity_positions)

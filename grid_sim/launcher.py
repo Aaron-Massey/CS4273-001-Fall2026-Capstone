@@ -7,11 +7,13 @@ from .map_storage import delete_custom_mission, list_custom_missions, load_custo
 from .renderer import SimulationRenderer
 from .simulation import SimulationManager
 
+# Layout constants for the launcher UI: a tab bar at the top and a side panel.
 TAB_H = 34
 PANEL_W = 320
 TOTAL_W = PANEL_W + WINDOW_WIDTH
 TOTAL_H = TAB_H + WINDOW_HEIGHT
 
+# Color palette used for the launcher and preview panels.
 BG = (10, 14, 20)
 PANEL = (13, 19, 27)
 ACCENT = (34, 197, 94)
@@ -26,6 +28,7 @@ ICON_BG = (30, 38, 48)
 ICON_HOVER = (48, 58, 72)
 DELETE_ACCENT = (170, 70, 70)
 
+# Tabs shown along the top. Each one maps to a workflow action in the app.
 TABS = [
     ("RANDOMIZED SIM", "simulation"),
     ("CUSTOM MISSIONS", "missions"),
@@ -36,13 +39,18 @@ TABS = [
 
 class LauncherState:
     def __init__(self):
+        # Active tab and vertical scrolling for the custom mission list.
         self.selected = 0
         self.scroll_y = 0
+
+        # Button hitboxes and mission selections used during click handling.
         self.mission_buttons = []
         self.mission_edit_buttons = []
         self.mission_delete_buttons = []
         self.action_button = None
         self.selected_mission_path = None
+
+        # Cached preview renders for the launcher screens.
         self.preview_cache = {}
         self.preview_sim = _make_preview_surface(SimulationManager())
         self.preview_editor = None
@@ -50,6 +58,7 @@ class LauncherState:
 
 
 def _make_preview_surface(simulation):
+    # Render a snapshot of a simulation so the launcher can show a preview.
     surf = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
     SimulationRenderer(surf).render(simulation)
     return surf
@@ -258,6 +267,7 @@ def _draw_panel(window, title_font, body_font, small_font, state: LauncherState)
 
 
 def _draw_preview_area(window, small_font, state: LauncherState):
+    # Draw the preview pane on the right side for the currently selected tab.
     action = TABS[state.selected][1]
     preview_rect = pygame.Rect(PANEL_W, TAB_H, WINDOW_WIDTH, WINDOW_HEIGHT)
 
@@ -282,6 +292,7 @@ def _draw_preview_area(window, small_font, state: LauncherState):
 
 
 def launch(editor_map: Optional[MapData] = None):
+    # Initialize the launcher window and loop until the user picks a next action.
     pygame.init()
     window = pygame.display.set_mode((TOTAL_W, TOTAL_H))
     pygame.display.set_caption("SWORD")
@@ -308,9 +319,11 @@ def launch(editor_map: Optional[MapData] = None):
     clock = pygame.time.Clock()
 
     while True:
+        # Track mouse position and hover state so the active tab can be highlighted.
         mx, my = pygame.mouse.get_pos()
         hovered = min(mx // tab_w, len(TABS) - 1) if my < TAB_H else -1
 
+        # Re-render the launcher UI each frame.
         window.fill(BG)
         _draw_preview_area(window, small_font, state)
         _draw_panel(window, title_font, body_font, small_font, state)

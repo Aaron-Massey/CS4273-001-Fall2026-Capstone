@@ -23,11 +23,13 @@ from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 
 class SimulationRenderer:
     def __init__(self, window):
+        # Keep the display surface and reusable fonts for each frame's drawing operations.
         self.window = window
         self.font = pygame.font.Font(None, 26)
         self.small_font = pygame.font.Font(None, 22)
 
     def render(self, simulation):
+        # Draw the play area first, then layer simulation objects and the information sidebar.
         self.window.fill(PANEL_BG_COLOR)
         play_surface = self.window.subsurface(pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT))
         play_surface.fill(BG_COLOR)
@@ -36,6 +38,7 @@ class SimulationRenderer:
         self._draw_objective_cells(simulation, play_surface)
         simulation.grid.draw(play_surface)
 
+        # Proximity is only useful while entities are actively moving.
         if simulation.phase == PHASE_MOVING:
             self._draw_proximity_overlays(simulation, play_surface)
 
@@ -50,6 +53,7 @@ class SimulationRenderer:
             self._render_lines(["PAUSED"], x=WINDOW_WIDTH + 12, y=180, color=(255, 80, 80))
 
     def _draw_sidebar_background(self):
+        # Separate the HUD from the grid with a fixed-width panel and header.
         panel_x = WINDOW_WIDTH
         pygame.draw.rect(self.window, PANEL_BG_COLOR, (panel_x, 0, HUD_PANEL_WIDTH, WINDOW_HEIGHT))
         pygame.draw.line(self.window, PANEL_DIVIDER_COLOR, (panel_x, 0), (panel_x, WINDOW_HEIGHT), 2)
@@ -58,6 +62,7 @@ class SimulationRenderer:
         self.window.blit(title, (panel_x + 12, 10))
 
     def _draw_back_button(self, simulation):
+        # Highlight the navigation button under the mouse and label its current destination.
         rect = pygame.Rect(BACK_BUTTON_RECT)
         hover = rect.collidepoint(pygame.mouse.get_pos())
         pygame.draw.rect(self.window, BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR, rect, border_radius=8)
@@ -68,6 +73,7 @@ class SimulationRenderer:
         self.window.blit(text, text.get_rect(center=rect.center))
 
     def _draw_zones(self, simulation, surface):
+        # Zones draw themselves using grid coordinates; the label identifies the start region.
         for zone in (simulation.start_zone, simulation.dest_zone):
             zone.draw(surface)
 
@@ -78,6 +84,7 @@ class SimulationRenderer:
         )
 
     def _draw_objective_cells(self, simulation, surface):
+        # Mark each assigned objective cell with an inset highlight so it remains visible on terrain.
         for ox, oy in simulation.objective_cells:
             block_rect = pygame.Rect(ox * CELL_SIZE, oy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
             inset_rect = block_rect.inflate(-6, -6)
@@ -85,6 +92,7 @@ class SimulationRenderer:
             pygame.draw.rect(surface, (240, 240, 240), inset_rect, 2, border_radius=3)
 
     def _draw_proximity_overlays(self, simulation, surface):
+        # Build a translucent circle around each entity to show its detection radius.
         for movable in simulation.movables:
             metrics = getattr(movable, "metrics", None)
             if metrics is None:
@@ -99,6 +107,7 @@ class SimulationRenderer:
             surface.blit(prox_surface, (px - radius_px, py - radius_px))
 
     def _draw_hud(self, simulation):
+        # Each simulation phase has different controls and status information to display.
         if simulation.phase == PHASE_PLANNING:
             self._draw_planning_hud(simulation)
         elif simulation.phase == PHASE_MOVING:
@@ -107,6 +116,7 @@ class SimulationRenderer:
             self._draw_finished_hud(simulation)
 
     def _draw_planning_hud(self, simulation):
+        # Show planning controls and detailed metrics for whichever entities are selected.
         lines = [
             "PHASE: PLANNING",
             "Click a blue square to select it.",
@@ -136,6 +146,7 @@ class SimulationRenderer:
         self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
 
     def _draw_movement_hud(self, simulation):
+        # During movement, show live fuel, health, fire, and objective progress for each entity.
         lines = [
             "PHASE: MOVEMENT",
             f"Sim tick: {simulation.timing.simulation_tick_fps} Hz",
@@ -162,6 +173,7 @@ class SimulationRenderer:
         self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
 
     def _draw_finished_hud(self, simulation):
+        # The finished HUD points to the summary and available restart/navigation actions.
         lines = [
             "PHASE: FINISHED",
             "Summary is shown on the grid.",
@@ -171,6 +183,7 @@ class SimulationRenderer:
         self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
 
     def _render_lines(self, lines, x=10, y=10, color=PANEL_TEXT_COLOR, line_gap=4):
+        # Render each line with wrapping so longer instructions stay inside the sidebar.
         yy = y
         max_width = APP_WINDOW_WIDTH - x - 14
         for line in lines:
@@ -183,6 +196,7 @@ class SimulationRenderer:
                 yy += surf.get_height() + line_gap
 
     def _wrap_text(self, text, font, max_width):
+        # Add words until the next one would exceed the available pixel width.
         words = text.split()
         if not words:
             return [""]

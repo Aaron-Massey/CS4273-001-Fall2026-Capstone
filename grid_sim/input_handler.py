@@ -1,4 +1,6 @@
 # input_handler.py
+# This class translates user input into simulation actions such as path planning,
+# resets, pauses, and leaving the active screen.
 import pygame
 
 from .phases import PHASE_FINISHED, PHASE_PLANNING
@@ -9,8 +11,10 @@ class InputHandler:
         self.simulation = simulation
 
     def handle_events(self, events):
+        # Process every queued window/input event from the main Pygame loop.
         for event in events:
             if event.type == pygame.QUIT:
+                # User closed the window; stop the current simulation loop.
                 self.simulation.stop()
                 continue
 
@@ -19,9 +23,11 @@ class InputHandler:
                 continue
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                # Left click is used for selecting entities and HUD interactions.
                 self._handle_left_click(event.pos)
 
     def _handle_keydown(self, key):
+        # ESC or B returns to the previous screen or launcher.
         if key in (pygame.K_ESCAPE, pygame.K_b):
             target = getattr(self.simulation, "back_target", "launcher")
             if hasattr(self.simulation, "request_back_to"):
@@ -31,30 +37,37 @@ class InputHandler:
                 self.simulation.stop()
             return
 
+        # Space toggles pause state.
         if key == pygame.K_SPACE:
             self.simulation.toggle_pause()
             return
 
+        # R resets the simulation to its original state.
         if key == pygame.K_r:
             self.simulation.reset()
             return
 
+        # Enter begins the simulation when planning or finished state is active.
         if key == pygame.K_RETURN:
             if self.simulation.phase in (PHASE_PLANNING, PHASE_FINISHED):
                 self.simulation.start()
             return
 
+        # Ignore movement keys while the simulation is not in planning mode or is paused.
         if self.simulation.phase != PHASE_PLANNING or self.simulation.paused:
             return
 
+        # Backspace removes the last planned step.
         if key == pygame.K_BACKSPACE:
             self.simulation.undo_selected_plan_step()
             return
 
+        # C clears the current selected path plan.
         if key == pygame.K_c:
             self.simulation.clear_selected_plan()
             return
 
+        # Arrow keys are mapped to one-tile planning moves on the selected entity.
         movement = {
             pygame.K_UP: (0, -1),
             pygame.K_DOWN: (0, 1),
@@ -67,10 +80,12 @@ class InputHandler:
             self.simulation.plan_selected_step(dx, dy)
 
     def _handle_left_click(self, mouse_pos):
+        # First let the simulation handle HUD button clicks, if any.
         if hasattr(self.simulation, "handle_panel_click"):
             panel_result = self.simulation.handle_panel_click(mouse_pos)
             if panel_result:
                 return
 
+        # In planning mode, a left click selects or interacts with an entity.
         if self.simulation.phase == PHASE_PLANNING and not self.simulation.paused:
             self.simulation.handle_click(mouse_pos)

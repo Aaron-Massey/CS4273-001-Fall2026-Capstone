@@ -25,6 +25,7 @@ def _stop_reason(entity, stats_data: dict) -> dict:
         label  — short human label shown in the UI
         detail — full sentence explanation for the docs
     """
+    # Check terminal conditions in priority order so damage and fuel failures are reported accurately.
     m = getattr(entity, "metrics", None)
 
     if entity.destroyed:
@@ -79,6 +80,7 @@ def _stop_reason(entity, stats_data: dict) -> dict:
 
 
 def _entity_summary(index: int, entity, stats_data: dict) -> dict:
+    # Group navigation and fuel details separately because metrics may be unavailable for older entities.
     m = getattr(entity, "metrics", None)
     reason = _stop_reason(entity, stats_data)
 
@@ -102,6 +104,7 @@ def _entity_summary(index: int, entity, stats_data: dict) -> dict:
         }
 
     return {
+        # Keep movement, health, fuel, and navigation data together for readable result files.
         "entity_id": index + 1,
         "color": list(entity.color),
         "stop_reason": reason,
@@ -128,6 +131,7 @@ def _entity_summary(index: int, entity, stats_data: dict) -> dict:
 
 
 def _overall_outcome(entity_summaries: list) -> dict:
+    # Reduce individual stop reasons into one mission-level result for the launcher and reports.
     codes = [e["stop_reason"]["code"] for e in entity_summaries]
     success_count = codes.count("reached_destination")
     total = len(codes)
@@ -158,6 +162,7 @@ def export_sim_results(sim: "SimulationManager") -> str:
     Build a simulation summary dict and write it to sim_results/<timestamp>.json.
     Returns the path to the written file.
     """
+    # Stats stores one record per entity; convert those records into JSON-safe summaries.
     stats_values = list(sim.stats._data.values())
     entity_summaries = [
         _entity_summary(i, d["entity"], d)
@@ -177,11 +182,13 @@ def export_sim_results(sim: "SimulationManager") -> str:
         "entities": entity_summaries,
     }
 
+    # Create the output directory and use a timestamp to keep each completed run separate.
     os.makedirs(_RESULTS_DIR, exist_ok=True)
     filename = datetime.now().strftime("sim_%Y%m%d_%H%M%S.json")
     filepath = os.path.join(_RESULTS_DIR, filename)
 
     with open(filepath, "w") as f:
+        # Indentation keeps exported results easy to inspect manually.
         json.dump(payload, f, indent=2)
 
     return filepath
