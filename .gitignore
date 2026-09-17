@@ -4,7 +4,6 @@ __pycache__/
 
 # Environment files
 .venv/
-.python-version
 .lib/
 
 # Results and logs
