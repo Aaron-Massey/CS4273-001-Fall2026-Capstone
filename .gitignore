@@ -1,3 +1,13 @@
 __pycache__/
 .pytest_cache/
 .conda
+
+# Environment files
+.venv/
+.python-version
+.lib/
+
+# Results and logs
+.sim_results/
+
+
