@@ -1,0 +1,46 @@
+name: Python Quality & Tests
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, Type Check & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true # Cache the dependencies to speed up aciton runtime
+
+      - name: Set up Python
+        run: |
+          uv python install
+
+      - name: Install Dependencies
+        run: |
+          uv sync --dev
+
+      - name: Lint and Format Check (Ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Static Type Check (Mypy)
+        run: |
+          # Checks src directory or project root for type errors
+          uv run mypy src/ --ignore-missing-imports || mypy . --ignore-missing-imports
+
+      - name: Run Tests (Pytest)
+        run: |
+          uv run pytest -v
