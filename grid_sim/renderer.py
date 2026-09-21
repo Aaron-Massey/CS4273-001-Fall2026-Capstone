@@ -1,4 +1,6 @@
 # renderer.py
+import colorsys
+
 import pygame
 
 from .config import (
@@ -32,6 +34,7 @@ class SimulationRenderer:
         play_surface = self.window.subsurface(pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT))
         play_surface.fill(BG_COLOR)
 
+        self._assign_vehicle_colors(simulation)
         self._draw_zones(simulation, play_surface)
         self._draw_objective_cells(simulation, play_surface)
         simulation.grid.draw(play_surface)
@@ -48,6 +51,12 @@ class SimulationRenderer:
 
         if simulation.paused and simulation.phase != PHASE_FINISHED:
             self._render_lines(["PAUSED"], x=WINDOW_WIDTH + 12, y=180, color=(255, 80, 80))
+
+    def _assign_vehicle_colors(self, simulation):
+        for index, movable in enumerate(simulation.movables):
+            hue = (index * 0.61803398875) % 1.0
+            red, green, blue = colorsys.hsv_to_rgb(hue, 0.75, 0.95)
+            movable.color = (round(red * 255), round(green * 255), round(blue * 255))
 
     def _draw_sidebar_background(self):
         panel_x = WINDOW_WIDTH
