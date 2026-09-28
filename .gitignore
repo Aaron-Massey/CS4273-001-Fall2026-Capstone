@@ -1,6 +1,15 @@
 __pycache__/
 .pytest_cache/
 .conda
+
+# Environment files
+.venv/
+.lib/
+
+# Results and logs
+.sim_results/
+
+
 /pyvenv.cfg
 /bin
 /lib/
