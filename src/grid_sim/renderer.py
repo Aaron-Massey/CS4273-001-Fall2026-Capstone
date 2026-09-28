@@ -33,7 +33,9 @@ class SimulationRenderer:
     def render(self, simulation):
         # Draw the play area first, then layer simulation objects and the information sidebar.
         self.window.fill(PANEL_BG_COLOR)
-        play_surface = self.window.subsurface(pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT))
+        play_surface = self.window.subsurface(
+            pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT)
+        )
         play_surface.fill(BG_COLOR)
 
         self._assign_vehicle_colors(simulation)
@@ -46,14 +48,18 @@ class SimulationRenderer:
             self._draw_proximity_overlays(simulation, play_surface)
 
         if simulation.phase == PHASE_FINISHED:
-            simulation.stats.draw(play_surface, self.font, getattr(simulation, "_last_export_path", None))
+            simulation.stats.draw(
+                play_surface, self.font, getattr(simulation, "_last_export_path", None)
+            )
 
         self._draw_sidebar_background()
         self._draw_hud(simulation)
         self._draw_back_button(simulation)
 
         if simulation.paused and simulation.phase != PHASE_FINISHED:
-            self._render_lines(["PAUSED"], x=WINDOW_WIDTH + 12, y=180, color=(255, 80, 80))
+            self._render_lines(
+                ["PAUSED"], x=WINDOW_WIDTH + 12, y=180, color=(255, 80, 80)
+            )
 
     def _assign_vehicle_colors(self, simulation):
         for index, movable in enumerate(simulation.movables):
@@ -64,8 +70,12 @@ class SimulationRenderer:
     def _draw_sidebar_background(self):
         # Separate the HUD from the grid with a fixed-width panel and header.
         panel_x = WINDOW_WIDTH
-        pygame.draw.rect(self.window, PANEL_BG_COLOR, (panel_x, 0, HUD_PANEL_WIDTH, WINDOW_HEIGHT))
-        pygame.draw.line(self.window, PANEL_DIVIDER_COLOR, (panel_x, 0), (panel_x, WINDOW_HEIGHT), 2)
+        pygame.draw.rect(
+            self.window, PANEL_BG_COLOR, (panel_x, 0, HUD_PANEL_WIDTH, WINDOW_HEIGHT)
+        )
+        pygame.draw.line(
+            self.window, PANEL_DIVIDER_COLOR, (panel_x, 0), (panel_x, WINDOW_HEIGHT), 2
+        )
         pygame.draw.rect(self.window, (18, 22, 28), (panel_x, 0, HUD_PANEL_WIDTH, 42))
         title = self.font.render("SIM INFO", True, PANEL_ACCENT_COLOR)
         self.window.blit(title, (panel_x + 12, 10))
@@ -74,7 +84,12 @@ class SimulationRenderer:
         # Highlight the navigation button under the mouse and label its current destination.
         rect = pygame.Rect(BACK_BUTTON_RECT)
         hover = rect.collidepoint(pygame.mouse.get_pos())
-        pygame.draw.rect(self.window, BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR, rect, border_radius=8)
+        pygame.draw.rect(
+            self.window,
+            BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
+            rect,
+            border_radius=8,
+        )
         pygame.draw.rect(self.window, PANEL_DIVIDER_COLOR, rect, 1, border_radius=8)
         target = getattr(simulation, "back_target", "launcher")
         label = "Back to editor" if target == "editor" else "Back to launcher"
@@ -86,16 +101,23 @@ class SimulationRenderer:
         for zone in (simulation.start_zone, simulation.dest_zone):
             zone.draw(surface)
 
-        start_label = self.font.render(simulation.start_zone.name, True, (200, 200, 220))
+        start_label = self.font.render(
+            simulation.start_zone.name, True, (200, 200, 220)
+        )
         surface.blit(
             start_label,
-            (simulation.start_zone.x * CELL_SIZE + 2, simulation.start_zone.y * CELL_SIZE - 18),
+            (
+                simulation.start_zone.x * CELL_SIZE + 2,
+                simulation.start_zone.y * CELL_SIZE - 18,
+            ),
         )
 
     def _draw_objective_cells(self, simulation, surface):
         # Mark each assigned objective cell with an inset highlight so it remains visible on terrain.
         for ox, oy in simulation.objective_cells:
-            block_rect = pygame.Rect(ox * CELL_SIZE, oy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+            block_rect = pygame.Rect(
+                ox * CELL_SIZE, oy * CELL_SIZE, CELL_SIZE, CELL_SIZE
+            )
             inset_rect = block_rect.inflate(-6, -6)
             pygame.draw.rect(surface, (210, 210, 80), inset_rect, border_radius=3)
             pygame.draw.rect(surface, (240, 240, 240), inset_rect, 2, border_radius=3)
@@ -110,9 +132,15 @@ class SimulationRenderer:
             px = movable.x_pos * CELL_SIZE + CELL_SIZE // 2
             py = movable.y_pos * CELL_SIZE + CELL_SIZE // 2
             radius_px = metrics.proximity_radius * CELL_SIZE
-            prox_surface = pygame.Surface((radius_px * 2, radius_px * 2), pygame.SRCALPHA)
-            pygame.draw.circle(prox_surface, (100, 180, 255, 30), (radius_px, radius_px), radius_px)
-            pygame.draw.circle(prox_surface, (100, 180, 255, 80), (radius_px, radius_px), radius_px, 1)
+            prox_surface = pygame.Surface(
+                (radius_px * 2, radius_px * 2), pygame.SRCALPHA
+            )
+            pygame.draw.circle(
+                prox_surface, (100, 180, 255, 30), (radius_px, radius_px), radius_px
+            )
+            pygame.draw.circle(
+                prox_surface, (100, 180, 255, 80), (radius_px, radius_px), radius_px, 1
+            )
             surface.blit(prox_surface, (px - radius_px, py - radius_px))
 
     def _draw_hud(self, simulation):

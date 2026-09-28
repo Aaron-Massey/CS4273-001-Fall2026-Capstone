@@ -23,17 +23,21 @@ from .config import CELL_SIZE
 # SPEED TIERS — defines the fuel/speed tradeoff
 # ──────────────────────────────────────────────
 
+
 @dataclass
 class SpeedTier:
     name: str
-    cells_per_tick: int      # how many cells the entity moves per game tick
-    fuel_per_step: float     # fuel burned per cell moved
+    cells_per_tick: int  # how many cells the entity moves per game tick
+    fuel_per_step: float  # fuel burned per cell moved
+
 
 # Slower = cheaper, faster = expensive
 SPEED_TIERS = {
-    "slow":   SpeedTier("slow",   1, 1.0),
-    "medium": SpeedTier("medium", 1, 2.0),   # same cells/tick but burns more (represents effort)
-    "fast":   SpeedTier("fast",   2, 3.5),   # 2 cells per tick, heavy fuel cost
+    "slow": SpeedTier("slow", 1, 1.0),
+    "medium": SpeedTier(
+        "medium", 1, 2.0
+    ),  # same cells/tick but burns more (represents effort)
+    "fast": SpeedTier("fast", 2, 3.5),  # 2 cells per tick, heavy fuel cost
 }
 
 
@@ -41,11 +45,13 @@ SPEED_TIERS = {
 # ZONE — rectangular area for start/destination
 # ──────────────────────────────────────────────
 
+
 @dataclass
 class Zone:
     """A rectangular region on the grid."""
+
     name: str
-    x: int          # top-left corner
+    x: int  # top-left corner
     y: int
     width: int
     height: int
@@ -53,7 +59,9 @@ class Zone:
 
     def contains(self, cx: int, cy: int) -> bool:
         # Treat the zone's right and bottom edges as exclusive grid boundaries.
-        return self.x <= cx < self.x + self.width and self.y <= cy < self.y + self.height
+        return (
+            self.x <= cx < self.x + self.width and self.y <= cy < self.y + self.height
+        )
 
     def random_point(self) -> Tuple[int, int]:
         """Pick a random cell inside this zone."""
@@ -79,7 +87,7 @@ class Zone:
             self.x * CELL_SIZE,
             self.y * CELL_SIZE,
             self.width * CELL_SIZE,
-            self.height * CELL_SIZE
+            self.height * CELL_SIZE,
         )
 
         zone_surface = pygame.Surface((rect.width, rect.height), pygame.SRCALPHA)
@@ -93,6 +101,7 @@ class Zone:
 # ENTITY METRICS — attached to each Movable
 # ──────────────────────────────────────────────
 
+
 @dataclass
 class EntityMetrics:
     """Tracks fuel, speed, movement cost, and proximity for one entity."""
@@ -101,12 +110,12 @@ class EntityMetrics:
     max_fuel: float = 100.0
     fuel: float = 100.0
     speed_tier: str = "medium"
-    proximity_radius: int = 3          # detection radius in cells
+    proximity_radius: int = 3  # detection radius in cells
 
     # Accumulated during sim
     total_fuel_burned: float = 0.0
     total_steps: int = 0
-    total_movement_cost: float = 0.0   # normalized cost accumulator
+    total_movement_cost: float = 0.0  # normalized cost accumulator
     detected_entities: List = field(default_factory=list)
     ran_out_of_fuel: bool = False
 
@@ -190,6 +199,7 @@ class EntityMetrics:
 # RANDOMIZED METRIC GENERATION
 # ──────────────────────────────────────────────
 
+
 def random_entity_metrics(
     fuel_range: Tuple[float, float] = (150.0, 200.0),
     proximity_range: Tuple[int, int] = (2, 5),
@@ -218,6 +228,7 @@ def random_entity_metrics(
 # DYNAMIC PATH COST
 # ──────────────────────────────────────────────
 
+
 def cell_movement_cost(metrics: EntityMetrics, terrain_modifier: float = 1.0) -> float:
     """
     Calculate the cost of moving into a cell.
@@ -231,14 +242,18 @@ def cell_movement_cost(metrics: EntityMetrics, terrain_modifier: float = 1.0) ->
     return tier.fuel_per_step * terrain_modifier
 
 
-def path_total_cost(metrics: EntityMetrics, path_length: int, terrain_modifier: float = 1.0) -> float:
+def path_total_cost(
+    metrics: EntityMetrics, path_length: int, terrain_modifier: float = 1.0
+) -> float:
     """Estimate total fuel cost for a planned path before committing."""
     # A path's estimate assumes the same terrain modifier for every cell.
     per_cell = cell_movement_cost(metrics, terrain_modifier)
     return per_cell * path_length
 
 
-def can_complete_path(metrics: EntityMetrics, path_length: int, terrain_modifier: float = 1.0) -> bool:
+def can_complete_path(
+    metrics: EntityMetrics, path_length: int, terrain_modifier: float = 1.0
+) -> bool:
     """Check if an entity has enough fuel to complete a planned path."""
     cost = path_total_cost(metrics, path_length, terrain_modifier)
     return metrics.fuel >= cost

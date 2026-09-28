@@ -129,33 +129,135 @@ class SimStats:
             row_h = 20
 
             # Column 1: Movement
-            self._draw_stat(window, stat_font, "Steps Planned", str(d["steps_planned"]), col1_x, row_y)
-            self._draw_stat(window, stat_font, "Steps Taken", str(d["steps_taken"]), col1_x, row_y + row_h)
-            self._draw_stat(window, stat_font, "Blocked Moves", str(d["collisions"]), col1_x, row_y + row_h * 2)
-            self._draw_stat(window, stat_font, "Efficiency", f"{d['efficiency']:.0%}", col1_x, row_y + row_h * 3)
+            self._draw_stat(
+                window,
+                stat_font,
+                "Steps Planned",
+                str(d["steps_planned"]),
+                col1_x,
+                row_y,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "Steps Taken",
+                str(d["steps_taken"]),
+                col1_x,
+                row_y + row_h,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "Blocked Moves",
+                str(d["collisions"]),
+                col1_x,
+                row_y + row_h * 2,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "Efficiency",
+                f"{d['efficiency']:.0%}",
+                col1_x,
+                row_y + row_h * 3,
+            )
 
             # Column 2: Position
-            self._draw_stat(window, stat_font, "Start", f"({d['start'][0]}, {d['start'][1]})", col2_x, row_y)
-            self._draw_stat(window, stat_font, "End", f"({d['end'][0]}, {d['end'][1]})", col2_x, row_y + row_h)
-            self._draw_stat(window, stat_font, "Direct Dist", f"{d['direct_dist']:.1f}", col2_x, row_y + row_h * 2)
-            self._draw_stat(window, stat_font, "Health Left", f"{entity.health:.1f}", col2_x, row_y + row_h * 3)
-            self._draw_stat(window, stat_font, "Time in Fire", str(entity.time_in_fire), col2_x, row_y + row_h * 4)
-            self._draw_stat(window, stat_font, "Fire Damage", f"{entity.fire_damage_taken:.1f}", col2_x, row_y + row_h * 5)
+            self._draw_stat(
+                window,
+                stat_font,
+                "Start",
+                f"({d['start'][0]}, {d['start'][1]})",
+                col2_x,
+                row_y,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "End",
+                f"({d['end'][0]}, {d['end'][1]})",
+                col2_x,
+                row_y + row_h,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "Direct Dist",
+                f"{d['direct_dist']:.1f}",
+                col2_x,
+                row_y + row_h * 2,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "Health Left",
+                f"{entity.health:.1f}",
+                col2_x,
+                row_y + row_h * 3,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "Time in Fire",
+                str(entity.time_in_fire),
+                col2_x,
+                row_y + row_h * 4,
+            )
+            self._draw_stat(
+                window,
+                stat_font,
+                "Fire Damage",
+                f"{entity.fire_damage_taken:.1f}",
+                col2_x,
+                row_y + row_h * 5,
+            )
 
             # Column 3 uses optional EntityMetrics data when the entity provides it.
             has_metrics = hasattr(entity, "metrics") and entity.metrics is not None
             if has_metrics:
                 m = entity.metrics
-                self._draw_stat(window, stat_font, "Speed", m.speed_tier.upper(), col3_x, row_y)
-                self._draw_stat(window, stat_font, "Fuel Left", f"{m.fuel:.1f}/{m.max_fuel:.1f}", col3_x, row_y + row_h)
-                self._draw_stat(window, stat_font, "Fuel Burned", f"{m.total_fuel_burned:.1f}", col3_x, row_y + row_h * 2)
-                self._draw_stat(window, stat_font, "Move Cost", f"{m.total_movement_cost:.1f}", col3_x, row_y + row_h * 3)
-                self._draw_stat(window, stat_font, "Proximity", f"{m.proximity_radius} cells", col3_x, row_y + row_h * 4)
+                self._draw_stat(
+                    window, stat_font, "Speed", m.speed_tier.upper(), col3_x, row_y
+                )
+                self._draw_stat(
+                    window,
+                    stat_font,
+                    "Fuel Left",
+                    f"{m.fuel:.1f}/{m.max_fuel:.1f}",
+                    col3_x,
+                    row_y + row_h,
+                )
+                self._draw_stat(
+                    window,
+                    stat_font,
+                    "Fuel Burned",
+                    f"{m.total_fuel_burned:.1f}",
+                    col3_x,
+                    row_y + row_h * 2,
+                )
+                self._draw_stat(
+                    window,
+                    stat_font,
+                    "Move Cost",
+                    f"{m.total_movement_cost:.1f}",
+                    col3_x,
+                    row_y + row_h * 3,
+                )
+                self._draw_stat(
+                    window,
+                    stat_font,
+                    "Proximity",
+                    f"{m.proximity_radius} cells",
+                    col3_x,
+                    row_y + row_h * 4,
+                )
 
                 # Show whether the entity reached its assigned destination zone.
                 if m.destination_zone:
                     zone_status = "REACHED" if m.reached_destination else "MISSED"
-                    zone_color = (90, 220, 140) if m.reached_destination else (240, 120, 120)
+                    zone_color = (
+                        (90, 220, 140) if m.reached_destination else (240, 120, 120)
+                    )
                     zone_label = f"Zone: {m.destination_zone.name} [{zone_status}]"
                     zone_surf = stat_font.render(zone_label, True, zone_color)
                     window.blit(zone_surf, (col3_x, row_y + row_h * 5))
@@ -165,10 +267,20 @@ class SimStats:
                 bar_y = row_y + row_h * 6 + 4
                 bar_w = card_width // 3 - 30
                 bar_h = 6
-                pygame.draw.rect(window, (50, 50, 60), (bar_x, bar_y, bar_w, bar_h), border_radius=3)
+                pygame.draw.rect(
+                    window, (50, 50, 60), (bar_x, bar_y, bar_w, bar_h), border_radius=3
+                )
                 fill_w = int(bar_w * (m.fuel_pct / 100.0))
-                fuel_color = (90, 220, 140) if m.fuel_pct > 50 else (255, 220, 120) if m.fuel_pct > 25 else (240, 120, 120)
-                pygame.draw.rect(window, fuel_color, (bar_x, bar_y, fill_w, bar_h), border_radius=3)
+                fuel_color = (
+                    (90, 220, 140)
+                    if m.fuel_pct > 50
+                    else (255, 220, 120)
+                    if m.fuel_pct > 25
+                    else (240, 120, 120)
+                )
+                pygame.draw.rect(
+                    window, fuel_color, (bar_x, bar_y, fill_w, bar_h), border_radius=3
+                )
 
                 # Add an explicit warning when the entity could not continue moving.
                 if m.ran_out_of_fuel:
@@ -184,7 +296,9 @@ class SimStats:
 
         if export_path:
             export_surf = font.render(f"Saved: {export_path}", True, (80, 160, 100))
-            export_rect = export_surf.get_rect(centerx=WINDOW_WIDTH // 2, y=WINDOW_HEIGHT - 46)
+            export_rect = export_surf.get_rect(
+                centerx=WINDOW_WIDTH // 2, y=WINDOW_HEIGHT - 46
+            )
             window.blit(export_surf, export_rect)
 
     def _draw_stat(self, window, font, name, value, x, y):
