@@ -10,3 +10,6 @@ __pycache__/
 .sim_results/
 
 
+/pyvenv.cfg
+/bin
+/lib/
