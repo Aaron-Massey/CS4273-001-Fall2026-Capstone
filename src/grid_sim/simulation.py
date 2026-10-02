@@ -260,7 +260,9 @@ class SimulationManager:
     # Reset runtime state and rerun the existing simulation
     def rerun(self):
         for movable in self.movables:
-            self.grid.move_entity(movable, movable.start_x, movable.start_y, ignore_blocking=True)
+            self.grid.move_entity(
+                movable, movable.start_x, movable.start_y, ignore_blocking=True
+            )
             movable.health = movable.max_health
             movable.fire_damage_taken = 0
             movable.time_in_fire = 0
@@ -275,7 +277,6 @@ class SimulationManager:
             movable.metrics.ran_out_of_fuel = False
             movable.metrics.reached_destination = False
         self.start()
-        
 
     def regenerate_map(self):
         # Regeneration is allowed only before movement begins.

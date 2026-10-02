@@ -70,7 +70,7 @@ class Fire(Entity):
 
 # Movable entities represent agents that can be planned and moved around the grid.
 class Movable(Entity):
-    #PATH_DOT_COLOR = (255, 255, 0)  # yellow
+    # PATH_DOT_COLOR = (255, 255, 0)  # yellow
     PATH_DOT_INSET = 6  # pixels inset for the dot inside each cell
 
     def __init__(self, color, x_pos, y_pos):
