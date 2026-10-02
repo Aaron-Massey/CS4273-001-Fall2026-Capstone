@@ -66,8 +66,12 @@ class SimulationManager:
         # Generate terrain, entities, objectives, and initial fire for a new random mission.
         self.movables = []
         self.grid = Grid()
-        self.start_zone = Zone("Start", x=1, y=1, width=4, height=4, color=(40, 80, 120))
-        self.dest_zone = Zone("Objective", x=24, y=24, width=4, height=4, color=(80, 120, 40))
+        self.start_zone = Zone(
+            "Start", x=1, y=1, width=4, height=4, color=(40, 80, 120)
+        )
+        self.dest_zone = Zone(
+            "Objective", x=24, y=24, width=4, height=4, color=(80, 120, 40)
+        )
 
         self._spawn_movables()
 
@@ -125,7 +129,9 @@ class SimulationManager:
                 barriers.append((x, y))
 
         # Save each movable's original spawn location rather than its final position.
-        movables = [MovableSpawnData(m.start_x, m.start_y, m.color) for m in self.movables]
+        movables = [
+            MovableSpawnData(m.start_x, m.start_y, m.color) for m in self.movables
+        ]
         start_zone = ZoneData(
             self.start_zone.name,
             self.start_zone.x,
@@ -158,7 +164,7 @@ class SimulationManager:
     def _spawn_movables(self, count: int = 2):
         # Place entities in distinct, unblocked cells inside the start zone.
         occupied = set()
-        
+
         for _ in range(count):
             sx, sy = self.start_zone.random_point()
             while (sx, sy) in occupied or self.grid.is_blocked(sx, sy):
@@ -184,7 +190,10 @@ class SimulationManager:
         # Prefer spread-out cells in the destination zone, then fill remaining open cells as needed.
         preferred_cells = [
             (self.dest_zone.x + 1, self.dest_zone.y + 1),
-            (self.dest_zone.x + self.dest_zone.width - 2, self.dest_zone.y + self.dest_zone.height - 2),
+            (
+                self.dest_zone.x + self.dest_zone.width - 2,
+                self.dest_zone.y + self.dest_zone.height - 2,
+            ),
             (self.dest_zone.x + 1, self.dest_zone.y + self.dest_zone.height - 2),
             (self.dest_zone.x + self.dest_zone.width - 2, self.dest_zone.y + 1),
         ]
@@ -202,7 +211,9 @@ class SimulationManager:
                     break
 
         if len(open_cells) < len(self.movables):
-            raise RuntimeError("Not enough open cells inside the objective zone for all entities.")
+            raise RuntimeError(
+                "Not enough open cells inside the objective zone for all entities."
+            )
 
         return open_cells[: len(self.movables)]
 
@@ -212,7 +223,11 @@ class SimulationManager:
         random.shuffle(available)
 
         for movable in self.movables:
-            if randomize_metrics or not hasattr(movable, "metrics") or movable.metrics is None:
+            if (
+                randomize_metrics
+                or not hasattr(movable, "metrics")
+                or movable.metrics is None
+            ):
                 movable.metrics = random_entity_metrics()
 
             movable.metrics.destination_zone = self.dest_zone
@@ -236,8 +251,8 @@ class SimulationManager:
         now = pygame.time.get_ticks()
         self._last_frame_time_ms = now
         self._last_fire_spread_time_ms = now
-    
-        if self.source_map_data is not None: 
+
+        if self.source_map_data is not None:
             self.load_map(self.source_map_data)
         else:
             self._build_random_world()
@@ -245,7 +260,9 @@ class SimulationManager:
     # Reset runtime state and rerun the existing simulation
     def rerun(self):
         for movable in self.movables:
-            self.grid.move_entity(movable, movable.start_x, movable.start_y, ignore_blocking=True)
+            self.grid.move_entity(
+                movable, movable.start_x, movable.start_y, ignore_blocking=True
+            )
             movable.health = movable.max_health
             movable.fire_damage_taken = 0
             movable.time_in_fire = 0
@@ -260,7 +277,6 @@ class SimulationManager:
             movable.metrics.ran_out_of_fuel = False
             movable.metrics.reached_destination = False
         self.start()
-        
 
     def regenerate_map(self):
         # Regeneration is allowed only before movement begins.
@@ -366,14 +382,20 @@ class SimulationManager:
         for other in self.movables:
             if other is movable:
                 continue
-            if movable.metrics.check_proximity(movable.x_pos, movable.y_pos, other.x_pos, other.y_pos):
-                if id(other) not in [id(entity) for entity in movable.metrics.detected_entities]:
+            if movable.metrics.check_proximity(
+                movable.x_pos, movable.y_pos, other.x_pos, other.y_pos
+            ):
+                if id(other) not in [
+                    id(entity) for entity in movable.metrics.detected_entities
+                ]:
                     movable.metrics.detected_entities.append(other)
 
     def _entity_finished(self, movable: Movable) -> bool:
         # Completion includes reaching the goal, running out of fuel, or being otherwise done.
         metrics = getattr(movable, "metrics", None)
-        return movable.is_done() or (metrics is not None and (metrics.is_out_of_fuel or metrics.ran_out_of_fuel))
+        return movable.is_done() or (
+            metrics is not None and (metrics.is_out_of_fuel or metrics.ran_out_of_fuel)
+        )
 
     def selected_movables(self) -> List[Movable]:
         # Return the entities currently targeted by planning commands.
@@ -420,15 +442,17 @@ class SimulationManager:
             start_center = (sx + zone_size // 2, sy + zone_size // 2)
             dest_center = (dx + zone_size // 2, dy + zone_size // 2)
 
-            dist = abs(start_center[0] - dest_center[0]) + abs(start_center[1] - dest_center[1])
+            dist = abs(start_center[0] - dest_center[0]) + abs(
+                start_center[1] - dest_center[1]
+            )
 
             if dist < min_distance:
                 continue
 
             self.start_zone = Zone("Start", sx, sy, zone_size, zone_size, (40, 80, 120))
-            self.dest_zone = Zone("Objective", dx, dy, zone_size, zone_size, (80, 120, 40))
+            self.dest_zone = Zone(
+                "Objective", dx, dy, zone_size, zone_size, (80, 120, 40)
+            )
             return
 
         raise RuntimeError("Failed to generate valid zones")
-    
-    

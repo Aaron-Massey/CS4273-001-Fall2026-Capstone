@@ -61,7 +61,9 @@ TOOLS = [
 ]
 TOOL_KEYS = {key: tool for key, tool, _ in TOOLS}
 TOOL_LABELS = {tool: label for _, tool, label in TOOLS}
-TOOL_SHORTCUTS = {tool: str((index + 1) % 10) for index, (_, tool, _) in enumerate(TOOLS)}
+TOOL_SHORTCUTS = {
+    tool: str((index + 1) % 10) for index, (_, tool, _) in enumerate(TOOLS)
+}
 
 TOOL_BG = (31, 37, 45)
 TOOL_ACTIVE = (72, 94, 120)
@@ -170,7 +172,10 @@ class MapEditor:
                         self._erase_at(grid_cell)
                 if event.type == pygame.MOUSEMOTION and event.buttons[0]:
                     grid_cell = self._mouse_to_grid(event.pos)
-                    if grid_cell is not None and self.current_tool not in (TOOL_START_ZONE, TOOL_DEST_ZONE):
+                    if grid_cell is not None and self.current_tool not in (
+                        TOOL_START_ZONE,
+                        TOOL_DEST_ZONE,
+                    ):
                         self._apply_tool(grid_cell)
 
             self._render(window)
@@ -219,7 +224,9 @@ class MapEditor:
                 self.dialog_error = ""
                 return None
             if event.key == pygame.K_TAB:
-                self.active_field = "description" if self.active_field == "title" else "title"
+                self.active_field = (
+                    "description" if self.active_field == "title" else "title"
+                )
                 return None
             if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self._submit_save_dialog()
@@ -287,7 +294,9 @@ class MapEditor:
         self.save_dialog_open = False
         self.dialog_error = ""
 
-    def _handle_panel_click(self, mouse_pos: Tuple[int, int]) -> Optional[MapEditorResult]:
+    def _handle_panel_click(
+        self, mouse_pos: Tuple[int, int]
+    ) -> Optional[MapEditorResult]:
         back = pygame.Rect(BACK_BUTTON_RECT)
         if back.collidepoint(mouse_pos):
             return MapEditorResult("cancel", self.map_data)
@@ -349,7 +358,9 @@ class MapEditor:
             if cell not in self.map_data.objective_cells:
                 self.map_data.objective_cells.append(cell)
         elif self.current_tool == TOOL_MOVABLE:
-            self.map_data.movables = [m for m in self.map_data.movables if (m.x, m.y) != cell]
+            self.map_data.movables = [
+                m for m in self.map_data.movables if (m.x, m.y) != cell
+            ]
             self.map_data.movables.append(MovableSpawnData(cell[0], cell[1]))
 
         self._dedupe_layers()
@@ -384,8 +395,12 @@ class MapEditor:
     def _erase_at(self, cell: Tuple[int, int]):
         self._remove_from_static_layers(cell)
         self.map_data.fire = [pos for pos in self.map_data.fire if pos != cell]
-        self.map_data.objective_cells = [pos for pos in self.map_data.objective_cells if pos != cell]
-        self.map_data.movables = [m for m in self.map_data.movables if (m.x, m.y) != cell]
+        self.map_data.objective_cells = [
+            pos for pos in self.map_data.objective_cells if pos != cell
+        ]
+        self.map_data.movables = [
+            m for m in self.map_data.movables if (m.x, m.y) != cell
+        ]
         self.status = f"Erased {cell}."
 
     def _remove_from_static_layers(self, cell: Tuple[int, int]):
@@ -423,7 +438,9 @@ class MapEditor:
 
     def _draw_objective_cells(self, surface, objective_cells):
         for ox, oy in objective_cells:
-            block_rect = pygame.Rect(ox * CELL_SIZE, oy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
+            block_rect = pygame.Rect(
+                ox * CELL_SIZE, oy * CELL_SIZE, CELL_SIZE, CELL_SIZE
+            )
             inset_rect = block_rect.inflate(-6, -6)
             pygame.draw.rect(surface, (210, 210, 80), inset_rect, border_radius=3)
             pygame.draw.rect(surface, (240, 240, 240), inset_rect, 2, border_radius=3)
@@ -431,8 +448,12 @@ class MapEditor:
     def _draw_sidebar(self, window):
         # Build the editor sidebar with tools, actions, and the current status summary.
         panel_x = WINDOW_WIDTH
-        pygame.draw.rect(window, PANEL_BG_COLOR, (panel_x, 0, HUD_PANEL_WIDTH, WINDOW_HEIGHT))
-        pygame.draw.line(window, PANEL_DIVIDER_COLOR, (panel_x, 0), (panel_x, WINDOW_HEIGHT), 2)
+        pygame.draw.rect(
+            window, PANEL_BG_COLOR, (panel_x, 0, HUD_PANEL_WIDTH, WINDOW_HEIGHT)
+        )
+        pygame.draw.line(
+            window, PANEL_DIVIDER_COLOR, (panel_x, 0), (panel_x, WINDOW_HEIGHT), 2
+        )
         pygame.draw.rect(window, (18, 22, 28), (panel_x, 0, HUD_PANEL_WIDTH, 42))
         title = self.font.render("MAP EDITOR", True, PANEL_ACCENT_COLOR)
         window.blit(title, (panel_x + 12, 10))
@@ -445,13 +466,20 @@ class MapEditor:
 
         rect = pygame.Rect(BACK_BUTTON_RECT)
         hover = rect.collidepoint(pygame.mouse.get_pos())
-        pygame.draw.rect(window, BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR, rect, border_radius=8)
+        pygame.draw.rect(
+            window,
+            BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
+            rect,
+            border_radius=8,
+        )
         pygame.draw.rect(window, PANEL_DIVIDER_COLOR, rect, 1, border_radius=8)
         text = self.small_font.render("Back to launcher", True, BUTTON_TEXT_COLOR)
         window.blit(text, text.get_rect(center=rect.center))
 
     def _draw_tool_palette(self, window, x0: int, y0: int):
-        label = self.small_font.render("TOOLS (click or use 1-0)", True, PANEL_TEXT_COLOR)
+        label = self.small_font.render(
+            "TOOLS (click or use 1-0)", True, PANEL_TEXT_COLOR
+        )
         window.blit(label, (x0, y0))
         start_y = y0 + 24
 
@@ -473,14 +501,20 @@ class MapEditor:
 
             badge = pygame.Rect(rect.x + 4, rect.y + 4, 14, 14)
             pygame.draw.rect(window, (15, 18, 22), badge, border_radius=4)
-            key_label = self.tiny_font.render(TOOL_SHORTCUTS[tool], True, BUTTON_TEXT_COLOR)
+            key_label = self.tiny_font.render(
+                TOOL_SHORTCUTS[tool], True, BUTTON_TEXT_COLOR
+            )
             window.blit(key_label, key_label.get_rect(center=badge.center))
 
-            preview_rect = pygame.Rect(rect.x + 10, rect.y + 12, rect.w - 20, rect.h - 18)
+            preview_rect = pygame.Rect(
+                rect.x + 10, rect.y + 12, rect.w - 20, rect.h - 18
+            )
             self._draw_tool_preview(window, tool, preview_rect)
 
         rows = (len(TOOLS) + TOOL_GRID_COLS - 1) // TOOL_GRID_COLS
-        self._tool_palette_bottom = start_y + rows * TOOL_BUTTON_SIZE + (rows - 1) * TOOL_BUTTON_GAP_Y
+        self._tool_palette_bottom = (
+            start_y + rows * TOOL_BUTTON_SIZE + (rows - 1) * TOOL_BUTTON_GAP_Y
+        )
 
     def _draw_action_buttons(self, window, x0: int, y0: int):
         label = self.small_font.render("ACTIONS", True, PANEL_TEXT_COLOR)
@@ -503,19 +537,30 @@ class MapEditor:
             )
             self.action_buttons[action] = rect
             hover = rect.collidepoint(pygame.mouse.get_pos())
-            pygame.draw.rect(window, BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR, rect, border_radius=8)
+            pygame.draw.rect(
+                window,
+                BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
+                rect,
+                border_radius=8,
+            )
             pygame.draw.rect(window, PANEL_DIVIDER_COLOR, rect, 1, border_radius=8)
             text = self.small_font.render(label_text, True, BUTTON_TEXT_COLOR)
             window.blit(text, text.get_rect(center=rect.center))
 
         rows = (len(actions) + 1) // 2
-        self._action_buttons_bottom = y + rows * ACTION_BUTTON_H + (rows - 1) * ACTION_BUTTON_GAP
+        self._action_buttons_bottom = (
+            y + rows * ACTION_BUTTON_H + (rows - 1) * ACTION_BUTTON_GAP
+        )
 
     def _draw_status_box(self, window, x0: int, y0: int):
         rect = pygame.Rect(x0, y0, HUD_PANEL_WIDTH - 24, STATUS_BOX_H)
         pygame.draw.rect(window, STATUS_BG, rect, border_radius=10)
         pygame.draw.rect(window, PANEL_DIVIDER_COLOR, rect, 1, border_radius=10)
-        title = self.small_font.render(f"ACTIVE: {TOOL_LABELS[self.current_tool]} ({TOOL_SHORTCUTS[self.current_tool]})", True, PANEL_ACCENT_COLOR)
+        title = self.small_font.render(
+            f"ACTIVE: {TOOL_LABELS[self.current_tool]} ({TOOL_SHORTCUTS[self.current_tool]})",
+            True,
+            PANEL_ACCENT_COLOR,
+        )
         window.blit(title, (rect.x + 10, rect.y + 10))
 
         lines = [
@@ -526,7 +571,9 @@ class MapEditor:
         yy = rect.y + 34
         for line in lines:
             wrapped_lines = self._wrap_text(line, rect.width - 20)
-            line_color = PANEL_TEXT_COLOR if line == self.status else PANEL_MUTED_TEXT_COLOR
+            line_color = (
+                PANEL_TEXT_COLOR if line == self.status else PANEL_MUTED_TEXT_COLOR
+            )
             for wrapped in wrapped_lines:
                 surf = self.tiny_font.render(wrapped, True, line_color)
                 window.blit(surf, (rect.x + 10, yy))
@@ -572,8 +619,12 @@ class MapEditor:
             pygame.draw.rect(surface, (220, 255, 180), zone_rect, 2)
         elif tool == TOOL_ERASE:
             pygame.draw.rect(surface, (180, 120, 140), (0, 0, CELL_SIZE, CELL_SIZE))
-            pygame.draw.line(surface, (245, 245, 245), (3, 3), (CELL_SIZE - 3, CELL_SIZE - 3), 3)
-            pygame.draw.line(surface, (245, 245, 245), (CELL_SIZE - 3, 3), (3, CELL_SIZE - 3), 3)
+            pygame.draw.line(
+                surface, (245, 245, 245), (3, 3), (CELL_SIZE - 3, CELL_SIZE - 3), 3
+            )
+            pygame.draw.line(
+                surface, (245, 245, 245), (CELL_SIZE - 3, 3), (3, CELL_SIZE - 3), 3
+            )
 
     def _draw_save_dialog(self, window):
         overlay = pygame.Surface((APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT), pygame.SRCALPHA)
@@ -620,7 +671,9 @@ class MapEditor:
             border_radius=6,
         )
 
-        desc_lines = self._wrap_text(self.save_description or "", self.desc_rect.width - 16)
+        desc_lines = self._wrap_text(
+            self.save_description or "", self.desc_rect.width - 16
+        )
         yy = self.desc_rect.y + 6
         for line in desc_lines[:2]:
             surf = self.tiny_font.render(line, True, TEXT)
