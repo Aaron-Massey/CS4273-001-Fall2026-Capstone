@@ -114,12 +114,16 @@ class SimulationRenderer:
 
     def _draw_objective_cells(self, simulation, surface):
         # Mark each assigned objective cell with an inset highlight so it remains visible on terrain.
-        for ox, oy in simulation.objective_cells:
-            block_rect = pygame.Rect(
-                ox * CELL_SIZE, oy * CELL_SIZE, CELL_SIZE, CELL_SIZE
-            )
+        for movable in simulation.movables:
+            metrics = getattr(movable, "metrics", None)
+            objective_cell = getattr(metrics, "objective_cell", None)
+            if objective_cell is None:
+                continue
+
+            ox, oy = objective_cell
+            block_rect = pygame.Rect(ox * CELL_SIZE, oy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
             inset_rect = block_rect.inflate(-6, -6)
-            pygame.draw.rect(surface, (210, 210, 80), inset_rect, border_radius=3)
+            pygame.draw.rect(surface, movable.color, inset_rect, border_radius=3)
             pygame.draw.rect(surface, (240, 240, 240), inset_rect, 2, border_radius=3)
 
     def _draw_proximity_overlays(self, simulation, surface):

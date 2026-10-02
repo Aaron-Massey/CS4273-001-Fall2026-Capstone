@@ -257,6 +257,26 @@ class SimulationManager:
         else:
             self._build_random_world()
 
+    # Reset runtime state and rerun the existing simulation
+    def rerun(self):
+        for movable in self.movables:
+            self.grid.move_entity(movable, movable.start_x, movable.start_y, ignore_blocking=True)
+            movable.health = movable.max_health
+            movable.fire_damage_taken = 0
+            movable.time_in_fire = 0
+            movable.time_near_fire = 0
+            movable.exposure_ticks = 0
+            movable.destroyed = False
+            movable.metrics.fuel = movable.metrics.max_fuel
+            movable.metrics.total_fuel_burned = 0.0
+            movable.metrics.total_steps = 0
+            movable.metrics.total_movement_cost = 0.0
+            movable.metrics.detected_entities.clear()
+            movable.metrics.ran_out_of_fuel = False
+            movable.metrics.reached_destination = False
+        self.start()
+        
+
     def regenerate_map(self):
         # Regeneration is allowed only before movement begins.
         if self.phase != PHASE_PLANNING:
