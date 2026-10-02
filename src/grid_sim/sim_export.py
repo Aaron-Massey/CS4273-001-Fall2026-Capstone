@@ -165,8 +165,7 @@ def export_sim_results(sim: "SimulationManager") -> str:
     # Stats stores one record per entity; convert those records into JSON-safe summaries.
     stats_values = list(sim.stats._data.values())
     entity_summaries = [
-        _entity_summary(i, d["entity"], d)
-        for i, d in enumerate(stats_values)
+        _entity_summary(i, d["entity"], d) for i, d in enumerate(stats_values)
     ]
 
     overall = _overall_outcome(entity_summaries)

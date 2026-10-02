@@ -172,8 +172,11 @@ class Grid:
                 dx = random.randint(-1, 1)
                 dy = random.randint(-1, 1)
                 bx, by = cx + dx, cy + dy
-                if (0 <= bx < GRID_WIDTH and 0 <= by < GRID_HEIGHT
-                        and (bx, by) not in self.entities):
+                if (
+                    0 <= bx < GRID_WIDTH
+                    and 0 <= by < GRID_HEIGHT
+                    and (bx, by) not in self.entities
+                ):
                     self.add_entity(Barrier(bx, by))
 
     def rand_gen_forest(self, patch_count=4, min_patch_size=6, max_patch_size=14):
@@ -214,7 +217,9 @@ class Grid:
                     if (nx, ny) not in placed and random.random() < 0.65:
                         frontier.append((nx, ny))
 
-    def rand_gen_fire(self, movables, cluster_count=2, min_cluster_distance=6, min_entity_distance=6):
+    def rand_gen_fire(
+        self, movables, cluster_count=2, min_cluster_distance=6, min_entity_distance=6
+    ):
         # Create clustered fire hazards away from starting entity positions.
         centers = []
 
@@ -298,12 +303,7 @@ class Grid:
 
         # Draw all active fire tiles as orange squares.
         for fx, fy in self.fire_tiles:
-            rect = pygame.Rect(
-                fx * CELL_SIZE,
-                fy * CELL_SIZE,
-                CELL_SIZE,
-                CELL_SIZE
-            )
+            rect = pygame.Rect(fx * CELL_SIZE, fy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
             pygame.draw.rect(window, (255, 100, 0), rect)
 
         # Draw all entities after the hazard layer so they appear above the map.
