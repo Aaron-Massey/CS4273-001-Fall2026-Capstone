@@ -25,11 +25,11 @@ jobs:
 
       - name: Set up Python
         run: |
-          uv python install
+          uv python install 3.13
 
       - name: Install Dependencies
         run: |
-          uv sync --dev
+          uv sync --dev --python 3.13
 
       - name: Run Tests (Pytest)
         run: |
@@ -50,11 +50,11 @@ jobs:
 
       - name: Set up Python
         run: |
-          uv python install
+          uv python install 3.13
 
       - name: Install Dependencies
         run: |
-          uv sync --dev
+          uv sync --dev --python 3.13
 
       - name: Lint and Format Check (Ruff)
         run: |
@@ -75,11 +75,11 @@ jobs:
 
       - name: Set up Python
         run: |
-          uv python install
+          uv python install 3.13
 
       - name: Install Dependencies
         run: |
-          uv sync --dev
+          uv sync --dev --python 3.13
 
       - name: Static Type Check (Mypy)
         run: |
