@@ -8,8 +8,8 @@ from .renderer import SimulationRenderer
 from .simulation import SimulationManager
 
 # Layout constants for the launcher UI: a tab bar at the top and a side panel.
-TAB_H = 34
-PANEL_W = 320
+TAB_H = 48
+PANEL_W = 360
 TOTAL_W = PANEL_W + WINDOW_WIDTH
 TOTAL_H = TAB_H + WINDOW_HEIGHT
 
@@ -27,6 +27,12 @@ CARD_HOVER = (28, 34, 44)
 ICON_BG = (30, 38, 48)
 ICON_HOVER = (48, 58, 72)
 DELETE_ACCENT = (170, 70, 70)
+NAV_BG = (245, 247, 250)
+NAV_TEXT = (100, 110, 125)
+NAV_ACTIVE = (35, 45, 60)
+NAV_DIVIDER = (220, 225, 232)
+NAV_SELECTED_BG = (230, 235, 242)
+NAV_HOVER_BG = (237, 241, 245)
 
 # Tabs shown along the top. Each one maps to a workflow action in the app.
 TABS = [
@@ -73,24 +79,95 @@ def _get_preview_for_map(state: LauncherState, map_data: MapData, cache_key: str
             return None
     return state.preview_cache[cache_key]
 
+def _get_tab_rects():
+    # Purpose
+    # Calculate the position and size of each navigation tab.
+    # The first three tabs are aligned to teh left, while the Quit tab
+    # is aligned to the right edge of the application window.
+    #
+    # Returns:
+    # rects - A list of pygame.Rect objects containing the positions and
+    #         dimensions of each tab, in the same order as TABS.
+
+    rects = []
+
+    # Give each tab a fixed width based on its content
+    # Prevents tabs from stretching across the entire window
+    # The widths correspond to the order of the TABS list
+    tab_widths = [190, 210, 160, 100]
+
+    # Starting positioning tabs at the left most edge of the window
+    x = 0
+
+    # Position the first three tabs next to each other.
+    # Exclude the last tab since it will be right-aligned.
+    for width in tab_widths[:-1]:
+        rects.append(pygame.Rect(x, 0, width, TAB_H))
+        x += width
+
+    quit_width = tab_widths[-1]
+
+    rects.append(
+        pygame.Rect(TOTAL_W - quit_width, 0, quit_width, TAB_H)
+    )
+
+    # Return the rectangles so drawing and mouse handling can use
+    # the same positions instead of calculating again
+    return rects
 
 def _draw_tab_bar(window, font, hovered, selected):
-    tab_w = TOTAL_W // len(TABS)
-    pygame.draw.rect(window, BG, (0, 0, TOTAL_W, TAB_H))
-    pygame.draw.line(window, DIVIDER, (0, TAB_H - 1), (TOTAL_W, TAB_H - 1))
+    # Inputs:
+    # window    - The Pygame surface where the navigation bar is drawn.
+    # font      - The Pygame font used to renser the tab labels
+    # hovered   - Index of the tab currently under the mouse cursor.
+    # selected  - Index of the currently active tab.
+    #
+    # Purpose:
+    # Draw the navigation bar using our custom tab positions.
+    # The selected and hovered states determine how each tab appears.
+
+    # Get the tab postions from our shared layout function.
+    tab_rects = _get_tab_rects()
+
+    # Draw the navigation background and bottom border
+    pygame.draw.rect(window, NAV_BG, (0, 0, TOTAL_W, TAB_H))
+    pygame.draw.line(window, NAV_DIVIDER, 
+        (0, TAB_H - 1), (TOTAL_W, TAB_H - 1)
+    )
 
     for i, (label, _) in enumerate(TABS):
-        x = i * tab_w
-        lit = (i == selected) or (i == hovered)
-        color = ACCENT if lit else DIM
+        # Get the rectangles assigned in the current tab.
+        rect = tab_rects[i]
 
-        if i > 0:
-            pygame.draw.line(window, DIVIDER, (x, 6), (x, TAB_H - 7))
+        
+        # Determine the background color based on the tab's state.
+        # The selected state takes priority over the hover state
+        # so the active tab always remains visually identifiable.
         if i == selected:
-            pygame.draw.line(window, ACCENT, (x + 2, TAB_H - 2), (x + tab_w - 3, TAB_H - 2), 2)
+            pygame.draw.rect(window, NAV_SELECTED_BG, rect)
 
+        # Highlight inactive tabs when the mouse is hovering over them.
+        # This provides visual feedback that the tab is interactive.
+        elif i == hovered:
+            pygame.draw.rect(window, NAV_HOVER_BG, rect)
+
+
+        # Draw separators between the main navigation items.
+        if i > 0:
+            pygame.draw.line(
+                window,
+                NAV_DIVIDER, 
+                (rect.left, 6), 
+                (rect.left, TAB_H - 7)
+            )
+
+        # Use darker text for selected and hovered tabs.
+        lit = (i == selected) or (i == hovered)
+        color = NAV_ACTIVE if lit else NAV_TEXT
+
+        # Render the tab label and center it in its rectangle.
         ts = font.render(label, True, color)
-        window.blit(ts, ts.get_rect(center=(x + tab_w // 2, TAB_H // 2)))
+        window.blit(ts, ts.get_rect(center=rect.center))
 
 
 def _wrap_text(font, text, max_width):
@@ -315,13 +392,23 @@ def launch(editor_map: Optional[MapData] = None):
     else:
         state.preview_editor = None
 
-    tab_w = TOTAL_W // len(TABS)
     clock = pygame.time.Clock()
 
     while True:
-        # Track mouse position and hover state so the active tab can be highlighted.
-        mx, my = pygame.mouse.get_pos()
-        hovered = min(mx // tab_w, len(TABS) - 1) if my < TAB_H else -1
+        # Get the current mouse position as an (x, y) coordinate.
+        mouse_pos = pygame.mouse.get_pos()
+
+        # Assume no tab is being hovered until we find a match.
+        # -1 represents no valid tab index.
+        hovered = -1
+
+        # Check whether the mouse is inside any navigation tab.
+        # Using the same rectangles as our drawing code ensures
+        # hover effects match the visible tab positions.
+        for i, rect in enumerate(_get_tab_rects()):
+            if rect.collidepoint(mouse_pos):
+                hovered = i
+                break
 
         # Re-render the launcher UI each frame.
         window.fill(BG)
@@ -368,8 +455,16 @@ def launch(editor_map: Optional[MapData] = None):
                 elif event.button == 5:
                     state.scroll_y += 40
                 elif event.button == 1:
-                    if my < TAB_H:
-                        clicked = min(mx // tab_w, len(TABS) - 1)
+                    # Determine which navigation tab was clicked using its rectangle.
+                    clicked = -1
+
+                    for i, rect in enumerate(_get_tab_rects()):
+                        if rect.collidepoint(event.pos):
+                            clicked = i
+                            break
+
+                    # Only process the click if it occurred inside a navigation tab.
+                    if clicked != -1:
                         if clicked == state.selected:
                             action = TABS[state.selected][1]
                             pygame.quit()
