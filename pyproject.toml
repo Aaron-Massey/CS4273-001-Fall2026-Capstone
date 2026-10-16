@@ -18,12 +18,12 @@ dev = [
   "pytest",
   "ruff",
   "mypy",
-  "pre-commit>=6.0.0",
+  "pre-commit",
 ]
 
 [project.scripts]
-grid_sim = "capstone.grid_sim:main"
-waypoint_demo = "capstone.main:main"
+grid_sim = "grid_sim.__main__:main"
+waypoint_demo = "main:main"
 
 [build-system]
 requires = ["uv_build>=0.9.0,<0.10.0"]
