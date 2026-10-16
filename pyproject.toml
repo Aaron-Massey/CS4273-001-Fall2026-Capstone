@@ -1,0 +1,33 @@
+[project]
+name = "grid_sim"
+version = "0.1.0"
+description = "Capstone Project"
+readme = "README.md"
+authors = [
+    { name = "Aaron Massey", email = "03masseyaaron@gmail.com" }
+]
+requires-python = ">=3.10"
+dependencies = [
+  "pygame",
+  "numpy",
+  "perlin_numpy",
+]
+
+[dependency-groups]
+dev = [
+  "pytest",
+  "ruff",
+  "mypy",
+  "pre-commit>=6.0.0",
+]
+
+[project.scripts]
+grid_sim = "capstone.grid_sim:main"
+waypoint_demo = "capstone.main:main"
+
+[build-system]
+requires = ["uv_build>=0.9.0,<0.10.0"]
+build-backend = "uv_build"
+
+
+

@@ -49,8 +49,10 @@ class InputHandler:
 
         # Enter begins the simulation when planning or finished state is active.
         if key == pygame.K_RETURN:
-            if self.simulation.phase in (PHASE_PLANNING, PHASE_FINISHED):
+            if self.simulation.phase == PHASE_PLANNING:
                 self.simulation.start()
+            elif self.simulation.phase == PHASE_FINISHED:
+                self.simulation.rerun()
             return
 
         # Ignore movement keys while the simulation is not in planning mode or is paused.

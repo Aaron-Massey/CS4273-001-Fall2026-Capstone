@@ -2,7 +2,7 @@ import pygame
 from .config import CELL_SIZE, GRID_WIDTH, GRID_HEIGHT
 
 
-class Entity():
+class Entity:
     """Base class for any object placed on the simulation grid."""
 
     def __init__(self, color, x_pos, y_pos, blocking=False):
@@ -19,10 +19,7 @@ class Entity():
     def draw(self, window):
         # Convert grid cell coordinates into a pixel rectangle for Pygame.
         rect = pygame.Rect(
-            self.x_pos * CELL_SIZE,
-            self.y_pos * CELL_SIZE,
-            CELL_SIZE,
-            CELL_SIZE
+            self.x_pos * CELL_SIZE, self.y_pos * CELL_SIZE, CELL_SIZE, CELL_SIZE
         )
 
         pygame.draw.rect(window, self.color, rect)
@@ -45,16 +42,13 @@ class Fire(Entity):
         fire_color = (
             random.randint(220, 255),
             random.randint(80, 140),
-            random.randint(0, 40)
+            random.randint(0, 40),
         )
         super().__init__(fire_color, x_pos, y_pos, blocking=False)
 
     def spread(self, grid):
         # Fire expands randomly to one adjacent tile at a time.
-        directions = [
-            (1, 0), (-1, 0),
-            (0, 1), (0, -1)
-        ]
+        directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 
         dx, dy = random.choice(directions)
 
@@ -76,7 +70,7 @@ class Fire(Entity):
 
 # Movable entities represent agents that can be planned and moved around the grid.
 class Movable(Entity):
-    PATH_DOT_COLOR = (255, 255, 0)  # yellow
+    # PATH_DOT_COLOR = (255, 255, 0)  # yellow
     PATH_DOT_INSET = 6  # pixels inset for the dot inside each cell
 
     def __init__(self, color, x_pos, y_pos):
@@ -128,7 +122,7 @@ class Movable(Entity):
         # Convert pixel space into grid cell coordinates and mark the entity selected.
         grid_x = mouse_pos[0] // CELL_SIZE
         grid_y = mouse_pos[1] // CELL_SIZE
-        self.selected = (grid_x == self.x_pos and grid_y == self.y_pos)
+        self.selected = grid_x == self.x_pos and grid_y == self.y_pos
 
     # -------- Planning --------
     def plan_step(self, dx, dy, grid):
@@ -241,22 +235,19 @@ class Movable(Entity):
 
     def draw(self, window):
         # Draw planned path dots first so the entity appears on top of them.
-        for (x, y) in self.planned_cells:
+        for x, y in self.planned_cells:
             dot = pygame.Rect(
                 x * CELL_SIZE + self.PATH_DOT_INSET,
                 y * CELL_SIZE + self.PATH_DOT_INSET,
                 CELL_SIZE - 2 * self.PATH_DOT_INSET,
                 CELL_SIZE - 2 * self.PATH_DOT_INSET,
             )
-            pygame.draw.rect(window, self.PATH_DOT_COLOR, dot)
+            pygame.draw.rect(window, self.color, dot)
 
         super().draw(window)
         if self.selected:
             # Highlight the current tile when the entity is selected.
             rect = pygame.Rect(
-                self.x_pos * CELL_SIZE,
-                self.y_pos * CELL_SIZE,
-                CELL_SIZE,
-                CELL_SIZE
+                self.x_pos * CELL_SIZE, self.y_pos * CELL_SIZE, CELL_SIZE, CELL_SIZE
             )
             pygame.draw.rect(window, (255, 255, 255), rect, 3)

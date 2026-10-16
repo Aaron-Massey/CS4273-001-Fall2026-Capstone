@@ -3,7 +3,11 @@ from typing import Optional
 
 from .config import FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .map_data import MapData
-from .map_storage import delete_custom_mission, list_custom_missions, load_custom_mission
+from .map_storage import (
+    delete_custom_mission,
+    list_custom_missions,
+    load_custom_mission,
+)
 from .renderer import SimulationRenderer
 from .simulation import SimulationManager
 
@@ -142,7 +146,7 @@ def _draw_tab_bar(window, font, hovered, selected):
         
         # Determine the background color based on the tab's state.
         # The selected state takes priority over the hover state
-        # so the active tab always remains visually identifiable.
+        # so the active tab always remains visually identifiable.S
         if i == selected:
             pygame.draw.rect(window, NAV_SELECTED_BG, rect)
 
@@ -187,7 +191,9 @@ def _wrap_text(font, text, max_width):
     return lines
 
 
-def _render_multiline(window, font, lines, x, y, color=TEXT, line_gap=6, max_width=None):
+def _render_multiline(
+    window, font, lines, x, y, color=TEXT, line_gap=6, max_width=None
+):
     yy = y
     if max_width is None:
         max_width = PANEL_W - x - 16
@@ -228,12 +234,18 @@ def _update_mission_preview(state: LauncherState, missions):
         state.selected_mission_path = None
         return
 
-    if state.selected_mission_path is None or not any(m["path"] == state.selected_mission_path for m in missions):
+    if state.selected_mission_path is None or not any(
+        m["path"] == state.selected_mission_path for m in missions
+    ):
         state.selected_mission_path = missions[0]["path"]
 
-    selected = next((m for m in missions if m["path"] == state.selected_mission_path), missions[0])
+    selected = next(
+        (m for m in missions if m["path"] == state.selected_mission_path), missions[0]
+    )
     map_data = load_custom_mission(selected["path"])
-    state.preview_mission = _get_preview_for_map(state, map_data, f"mission:{selected['path']}")
+    state.preview_mission = _get_preview_for_map(
+        state, map_data, f"mission:{selected['path']}"
+    )
 
 
 def _draw_mission_list(window, body_font, small_font, state: LauncherState):
@@ -256,7 +268,9 @@ def _draw_mission_list(window, body_font, small_font, state: LauncherState):
             "Create one in the map editor, then",
             "save it with a title and description.",
         ]
-        _render_multiline(window, body_font, lines, viewport.x, content_y, max_width=viewport.width)
+        _render_multiline(
+            window, body_font, lines, viewport.x, content_y, max_width=viewport.width
+        )
         content_bottom = content_y + 80
     else:
         for mission in missions:
@@ -271,14 +285,26 @@ def _draw_mission_list(window, body_font, small_font, state: LauncherState):
             selected = mission["path"] == state.selected_mission_path
             fill = CARD_HOVER if hover or selected else CARD
             pygame.draw.rect(window, fill, card, border_radius=10)
-            pygame.draw.rect(window, ACCENT if selected else DIVIDER, card, 2 if selected else 1, border_radius=10)
+            pygame.draw.rect(
+                window,
+                ACCENT if selected else DIVIDER,
+                card,
+                2 if selected else 1,
+                border_radius=10,
+            )
 
-            title_surf = body_font.render(mission.get("title", "Untitled Mission"), True, ACCENT)
+            title_surf = body_font.render(
+                mission.get("title", "Untitled Mission"), True, ACCENT
+            )
             window.blit(title_surf, (card.x + 12, card.y + 10))
 
             icon_size = 24
-            delete_rect = pygame.Rect(card.right - 12 - icon_size, card.y + 10, icon_size, icon_size)
-            edit_rect = pygame.Rect(delete_rect.x - 6 - icon_size, card.y + 10, icon_size, icon_size)
+            delete_rect = pygame.Rect(
+                card.right - 12 - icon_size, card.y + 10, icon_size, icon_size
+            )
+            edit_rect = pygame.Rect(
+                delete_rect.x - 6 - icon_size, card.y + 10, icon_size, icon_size
+            )
             _draw_icon_button(window, small_font, edit_rect, "E")
             _draw_icon_button(window, small_font, delete_rect, "X", delete=True)
             state.mission_edit_buttons.append((edit_rect, mission["path"]))
@@ -290,7 +316,9 @@ def _draw_mission_list(window, body_font, small_font, state: LauncherState):
                 window.blit(surf, (card.x + 12, yy))
                 yy += surf.get_height() + 2
 
-            button_rect = pygame.Rect(card.x + 12, card.bottom - 38, card.width - 24, 28)
+            button_rect = pygame.Rect(
+                card.x + 12, card.bottom - 38, card.width - 24, 28
+            )
             _draw_button(window, small_font, button_rect, "Select Mission")
             state.mission_buttons.append((button_rect, mission["path"], card))
 
@@ -322,8 +350,13 @@ def _draw_panel(window, title_font, body_font, small_font, state: LauncherState)
             "This simulator was built to put operators in scenarios where terrain and hazards"
             " are randomized for each run.",
         ]
-        _render_multiline(window, body_font, lines, 16, TAB_H + 68, max_width=panel_text_width)
-        state.action_button = (pygame.Rect(16, TOTAL_H - 54, PANEL_W - 32, 34), "simulation")
+        _render_multiline(
+            window, body_font, lines, 16, TAB_H + 68, max_width=panel_text_width
+        )
+        state.action_button = (
+            pygame.Rect(16, TOTAL_H - 54, PANEL_W - 32, 34),
+            "simulation",
+        )
         _draw_button(window, body_font, state.action_button[0], "Start randomized sim")
     elif action == "missions":
         _draw_mission_list(window, body_font, small_font, state)
@@ -333,12 +366,19 @@ def _draw_panel(window, title_font, body_font, small_font, state: LauncherState)
             "",
             "Create, edit, test, and save missions for the Custom Missions tab.",
         ]
-        _render_multiline(window, body_font, lines, 16, TAB_H + 68, max_width=panel_text_width)
-        state.action_button = (pygame.Rect(16, TOTAL_H - 54, PANEL_W - 32, 34), "editor")
+        _render_multiline(
+            window, body_font, lines, 16, TAB_H + 68, max_width=panel_text_width
+        )
+        state.action_button = (
+            pygame.Rect(16, TOTAL_H - 54, PANEL_W - 32, 34),
+            "editor",
+        )
         _draw_button(window, body_font, state.action_button[0], "Open map editor")
     else:
         lines = ["Exit the application."]
-        _render_multiline(window, body_font, lines, 16, TAB_H + 68, max_width=panel_text_width)
+        _render_multiline(
+            window, body_font, lines, 16, TAB_H + 68, max_width=panel_text_width
+        )
         state.action_button = (pygame.Rect(16, TOTAL_H - 54, PANEL_W - 32, 34), "quit")
         _draw_button(window, body_font, state.action_button[0], "Quit application")
 
@@ -494,20 +534,27 @@ def launch(editor_map: Optional[MapData] = None):
                                 for rect, path in state.mission_edit_buttons:
                                     if rect.collidepoint(event.pos):
                                         pygame.quit()
-                                        return {"action": "editor", "map_data": load_custom_mission(path)}
+                                        return {
+                                            "action": "editor",
+                                            "map_data": load_custom_mission(path),
+                                        }
                                 for rect, path, card in state.mission_buttons:
                                     if rect.collidepoint(event.pos):
                                         pygame.quit()
                                         return {
                                             "action": "simulation",
-                                            "simulation": SimulationManager(load_custom_mission(path)),
+                                            "simulation": SimulationManager(
+                                                load_custom_mission(path)
+                                            ),
                                             "return_action": "launcher",
                                         }
                                     if card.collidepoint(event.pos):
                                         state.selected_mission_path = path
                                         break
 
-                        if state.action_button and state.action_button[0].collidepoint(event.pos):
+                        if state.action_button and state.action_button[0].collidepoint(
+                            event.pos
+                        ):
                             action = state.action_button[1]
                             pygame.quit()
                             if action == "simulation":

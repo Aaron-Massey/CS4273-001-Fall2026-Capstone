@@ -41,6 +41,7 @@ BARRIER_COST_MULTIPLIER = float("inf")
 # WATER
 # ──────────────────────────────────────────────
 
+
 class Water(Entity):
     """
     Water terrain. Passable but costly.
@@ -48,6 +49,7 @@ class Water(Entity):
     Movement through water burns extra fuel (2.5x multiplier).
     Fire cannot spread onto water tiles.
     """
+
     COST_MULTIPLIER = WATER_COST_MULTIPLIER
 
     def __init__(self, x_pos, y_pos):
@@ -75,7 +77,8 @@ class Water(Entity):
             min(self.color[2] + 30, 255),
         )
         pygame.draw.line(
-            window, wave_color,
+            window,
+            wave_color,
             (rect.x + 3, wave_y),
             (rect.x + CELL_SIZE - 3, wave_y),
             1,
@@ -86,6 +89,7 @@ class Water(Entity):
 # BARRIER
 # ──────────────────────────────────────────────
 
+
 class Barrier(Entity):
     """
     Impassable barrier. Blocks all movement and pathfinding.
@@ -93,6 +97,7 @@ class Barrier(Entity):
     Represents deliberate obstructions (fences, rubble, debris)
     rather than structural walls.
     """
+
     COST_MULTIPLIER = BARRIER_COST_MULTIPLIER
 
     def __init__(self, x_pos, y_pos):
@@ -120,6 +125,7 @@ class Barrier(Entity):
 # FOREST
 # ──────────────────────────────────────────────
 
+
 class Forest(Entity):
     """
     Forest terrain. Passable with moderate cost increase.
@@ -128,6 +134,7 @@ class Forest(Entity):
     proximity detection radius (handled at the metrics layer).
     Movement costs 1.6x normal fuel.
     """
+
     COST_MULTIPLIER = FOREST_COST_MULTIPLIER
     CONCEALMENT_FACTOR = 0.5
 
@@ -169,7 +176,10 @@ class Forest(Entity):
 # GENERATION HELPERS
 # ──────────────────────────────────────────────
 
-def generate_water_body(grid, center_x, center_y, size=6, movables=None, min_entity_dist=5):
+
+def generate_water_body(
+    grid, center_x, center_y, size=6, movables=None, min_entity_dist=5
+):
     """
     Generate a roughly organic water body around a center point.
     Uses a random walk / flood approach for natural shapes.
@@ -214,7 +224,9 @@ def generate_water_body(grid, center_x, center_y, size=6, movables=None, min_ent
     return placed
 
 
-def generate_forest_cluster(grid, center_x, center_y, size=8, movables=None, min_entity_dist=4):
+def generate_forest_cluster(
+    grid, center_x, center_y, size=8, movables=None, min_entity_dist=4
+):
     """Generate a cluster of forest tiles."""
     # Sample nearby coordinates repeatedly until the requested cluster size is reached.
     placed = set()

@@ -25,7 +25,9 @@ def vec2(x, y) -> pygame.Vector2:
     return pygame.Vector2(float(x), float(y))
 
 
-def move_toward(current: pygame.Vector2, target: pygame.Vector2, max_step: float) -> pygame.Vector2:
+def move_toward(
+    current: pygame.Vector2, target: pygame.Vector2, max_step: float
+) -> pygame.Vector2:
     """
     Move current toward target by at most max_step (in pixels).
     Returns the new position.
@@ -122,13 +124,15 @@ def main():
             pygame.draw.circle(screen, TARGET_COLOR, (int(t.x), int(t.y)), 14, 2)
 
         # Draw the moving entity on top of the route and terrain markers.
-        pygame.draw.circle(screen, ENTITY_COLOR, (int(entity_pos.x), int(entity_pos.y)), ENTITY_RADIUS)
+        pygame.draw.circle(
+            screen, ENTITY_COLOR, (int(entity_pos.x), int(entity_pos.y)), ENTITY_RADIUS
+        )
 
         # Display status, progress, destination coordinates, and available controls.
         status = "PAUSED" if paused else ("FINISHED" if finished else "RUNNING")
         hud_lines = [
             f"Status: {status}",
-            f"Waypoint: {waypoint_index}/{len(path)-1}   (End: {int(end_pos.x)}, {int(end_pos.y)})",
+            f"Waypoint: {waypoint_index}/{len(path) - 1}   (End: {int(end_pos.x)}, {int(end_pos.y)})",
             "Controls: SPACE = pause/resume, R = reset, ESC = quit",
         ]
         y = 10
