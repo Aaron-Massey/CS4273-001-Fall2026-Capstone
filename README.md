@@ -1,5 +1,7 @@
 # Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations
 
+[![Python Quality & Tests](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml/badge.svg?branch=PLACEHOLDER)](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml)
+
 ## Project Description
 
 A simulation-based research project focused on autonomous and operator-assisted multi-agent path planning in dynamic environments. Initial mission scenarios include search and rescue and disaster response.
@@ -38,6 +40,7 @@ The sim runs in three phases: Planning, Movement, and Finished.
 **Entity Metrics**
 
 Each entity has randomized attributes assigned at spawn:
+
 - Speed tier (slow / medium / fast) — controls fuel burn rate per step
 - Fuel tank — limits total movement distance
 - Proximity radius — detection range for nearby entities (visualized as a translucent circle during movement)
@@ -57,16 +60,16 @@ Each entity has randomized attributes assigned at spawn:
 
 **Controls**
 
-| Key | Action |
-|-----|--------|
-| Click | Select an entity |
-| Arrow keys | Add a step to the selected entity's plan |
-| Backspace | Undo last planned step |
-| C | Clear selected entity's plan |
-| Enter | Start simulation (from Planning or Finished) |
-| Space | Pause / resume |
-| R | Reset everything |
-| ESC | Quit (Main.py only) |
+| Key        | Action                                       |
+| ---------- | -------------------------------------------- |
+| Click      | Select an entity                             |
+| Arrow keys | Add a step to the selected entity's plan     |
+| Backspace  | Undo last planned step                       |
+| C          | Clear selected entity's plan                 |
+| Enter      | Start simulation (from Planning or Finished) |
+| Space      | Pause / resume                               |
+| R          | Reset everything                             |
+| ESC        | Quit (Main.py only)                          |
 
 ## Dependencies
 
