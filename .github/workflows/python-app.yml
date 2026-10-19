@@ -85,13 +85,3 @@ jobs:
         run: |
           # Checks src directory or project root for type errors
           uv run mypy src/ --ignore-missing-imports
-
-  update-badge:
-    name: Update README badge
-    runs-on: ubuntu-latest
-    steps:
-      - name: Update the badge
-        uses: github-update-readme@v1
-        with:
-          find: "[![Python Quality & Tests](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml/badge.svg?branch=PLACEHOLDER)](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml)"
-          replace: "[![Python Quality & Tests](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml/badge.svg?branch=${{ github.ref_name }})](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml)"
