@@ -11,7 +11,7 @@ import copy
 from typing import List, Tuple
 
 import pytest
-from astar import astar
+from grid_sim.astar import astar
 
 Point = Tuple[int, int]
 
