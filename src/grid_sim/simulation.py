@@ -367,6 +367,9 @@ class SimulationManager:
 
     def _update_proximity(self, movable: Movable):
         # Record each other entity detected within the moving entity's awareness radius once.
+        if movable.metrics is None:
+            return
+        
         for other in self.movables:
             if other is movable:
                 continue
