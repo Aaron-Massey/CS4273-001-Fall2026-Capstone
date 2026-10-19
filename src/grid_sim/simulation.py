@@ -1,11 +1,10 @@
 # simulation.py
 import random
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
 
 import pygame
 
-from .config import BACK_BUTTON_RECT
+from .config import BACK_BUTTON_RECT, GRID_HEIGHT, GRID_WIDTH
 from .entities import Movable
 from .generation import generate_walls
 from .grid import Grid
@@ -15,7 +14,6 @@ from .metrics import Zone, random_entity_metrics
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 from .sim_export import export_sim_results
 from .stats import SimStats
-from .config import GRID_WIDTH, GRID_HEIGHT
 
 
 @dataclass(frozen=True)
@@ -30,7 +28,7 @@ class SimulationTiming:
 
 
 class SimulationManager:
-    def __init__(self, map_data: Optional[MapData] = None):
+    def __init__(self, map_data: MapData | None = None):
         # Initialize shared simulation state before loading either a random or custom world.
         self.grid = Grid()
         self.stats = SimStats()
@@ -42,19 +40,19 @@ class SimulationManager:
 
         self._randomize_zones()
 
-        self.movables: List[Movable] = []
-        self.objective_cells: List[Tuple[int, int]] = []
-        self.initial_fire_positions: List[Tuple[int, int]] = []
-        self.source_map_data: Optional[MapData] = None
+        self.movables: list[Movable] = []
+        self.objective_cells: list[tuple[int, int]] = []
+        self.initial_fire_positions: list[tuple[int, int]] = []
+        self.source_map_data: MapData | None = None
 
         self._simulation_accumulator_ms = 0.0
         self._last_frame_time_ms = pygame.time.get_ticks()
         self._last_fire_spread_time_ms = 0
 
-        self.requested_action: Optional[str] = None
+        self.requested_action: str | None = None
         self.back_target = "launcher"
-        self.editor_map_data: Optional[MapData] = None
-        self._last_export_path: Optional[str] = None
+        self.editor_map_data: MapData | None = None
+        self._last_export_path: str | None = None
 
         # Custom maps are rebuilt from saved data; otherwise generate a new procedural world.
         if map_data is None:
@@ -111,7 +109,7 @@ class SimulationManager:
         self.source_map_data = map_data
         self._assign_objectives_and_metrics(randomize_metrics=False)
 
-    def export_map_data(self, name: Optional[str] = None) -> MapData:
+    def export_map_data(self, name: str | None = None) -> MapData:
         # Convert runtime terrain entities back into serializable map coordinates.
         walls = []
         water = []
@@ -186,7 +184,7 @@ class SimulationManager:
             self.grid.add_entity(movable)
             occupied.add((sx, sy))
 
-    def _build_objective_cells(self) -> List[Tuple[int, int]]:
+    def _build_objective_cells(self) -> list[tuple[int, int]]:
         # Prefer spread-out cells in the destination zone, then fill remaining open cells as needed.
         preferred_cells = [
             (self.dest_zone.x + 1, self.dest_zone.y + 1),
@@ -197,7 +195,7 @@ class SimulationManager:
             (self.dest_zone.x + 1, self.dest_zone.y + self.dest_zone.height - 2),
             (self.dest_zone.x + self.dest_zone.width - 2, self.dest_zone.y + 1),
         ]
-        open_cells: List[Tuple[int, int]] = []
+        open_cells: list[tuple[int, int]] = []
 
         for cell in preferred_cells:
             if self.dest_zone.contains(*cell) and not self.grid.is_blocked(*cell):
@@ -280,16 +278,6 @@ class SimulationManager:
 
     def regenerate_map(self):
         # Regeneration is allowed only before movement begins.
-        if self.phase != PHASE_PLANNING:
-            return
-        self.phase = PHASE_PLANNING
-        self.paused = False
-        self.stats.reset()
-        self._simulation_accumulator_ms = 0.0
-        self._last_fire_spread_time_ms = 0
-        self._build_random_world()
-
-    def regenerate_map(self):
         if self.phase != PHASE_PLANNING:
             return
         self.phase = PHASE_PLANNING
@@ -384,11 +372,10 @@ class SimulationManager:
                 continue
             if movable.metrics.check_proximity(
                 movable.x_pos, movable.y_pos, other.x_pos, other.y_pos
-            ):
-                if id(other) not in [
-                    id(entity) for entity in movable.metrics.detected_entities
-                ]:
-                    movable.metrics.detected_entities.append(other)
+            ) and id(other) not in [
+                id(entity) for entity in movable.metrics.detected_entities
+            ]:
+                movable.metrics.detected_entities.append(other)
 
     def _entity_finished(self, movable: Movable) -> bool:
         # Completion includes reaching the goal, running out of fuel, or being otherwise done.
@@ -397,7 +384,7 @@ class SimulationManager:
             metrics is not None and (metrics.is_out_of_fuel or metrics.ran_out_of_fuel)
         )
 
-    def selected_movables(self) -> List[Movable]:
+    def selected_movables(self) -> list[Movable]:
         # Return the entities currently targeted by planning commands.
         return [m for m in self.movables if m.selected]
 

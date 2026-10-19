@@ -1,5 +1,9 @@
+import random
+
 import pygame
-from .config import CELL_SIZE, GRID_WIDTH, GRID_HEIGHT
+
+from .config import CELL_SIZE, GRID_HEIGHT, GRID_WIDTH
+from .metrics import EntityMetrics
 
 
 class Entity:
@@ -80,6 +84,9 @@ class Movable(Entity):
         # Save the entity's original starting position for simulation resets.
         self.start_x = x_pos
         self.start_y = y_pos
+
+        # Metrics are populated by the SimulationManager
+        self.metrics: EntityMetrics | None = None
 
         # Planning and movement state are initialized together.
         self._reset_planning_state()

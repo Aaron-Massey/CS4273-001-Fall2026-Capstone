@@ -7,7 +7,7 @@ Called automatically when the simulation reaches PHASE_FINISHED.
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -173,7 +173,7 @@ def export_sim_results(sim: "SimulationManager") -> str:
 
     payload = {
         "schema_version": "1.0",
-        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "mission_name": mission_name,
         "outcome": overall["outcome"],
         "outcome_detail": overall["detail"],
@@ -183,7 +183,7 @@ def export_sim_results(sim: "SimulationManager") -> str:
 
     # Create the output directory and use a timestamp to keep each completed run separate.
     os.makedirs(_RESULTS_DIR, exist_ok=True)
-    filename = datetime.now().strftime("sim_%Y%m%d_%H%M%S.json")
+    filename = datetime.now(timezone.utc).strftime("sim_%Y%m%d_%H%M%S.json")
     filepath = os.path.join(_RESULTS_DIR, filename)
 
     with open(filepath, "w") as f:

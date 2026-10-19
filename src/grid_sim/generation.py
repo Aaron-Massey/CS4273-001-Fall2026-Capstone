@@ -8,10 +8,9 @@ minimal path is carved to restore it.
 Link: https://github.com/pvigier/perlin-numpy
 """
 
-import numpy as np
 from perlin_numpy import generate_fractal_noise_2d
 
-from .config import GRID_WIDTH, GRID_HEIGHT
+from .config import GRID_HEIGHT, GRID_WIDTH
 from .entities import Wall
 
 # Base resolution — lower = larger blobs, higher = finer detail.

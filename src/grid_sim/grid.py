@@ -1,8 +1,10 @@
-import pygame
-from .config import *
 import random
+
+import pygame
+
+from .config import *
 from .entities import Wall
-from .terrain import Water, Barrier, Forest
+from .terrain import Barrier, Forest, Water
 
 
 class Grid:
@@ -62,9 +64,8 @@ class Grid:
             nx = x + dx
             ny = y + dy
 
-            if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT:
-                if self.is_fire(nx, ny):
-                    return True
+            if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT and self.is_fire(nx, ny):
+                return True
 
         return False
 
