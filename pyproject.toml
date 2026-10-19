@@ -32,3 +32,6 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 
+[[tool.mypy.overrides]]
+module = "perlin_numpy.*"
+ignore_missing_imports = true
