@@ -106,9 +106,9 @@ class MapEditor:
         self.current_tool = TOOL_WALL
         self.zone_anchor: tuple[int, int] | None = None
         self.status = "Editor ready. Save, test, or use Back to return."
-        self.font = None
-        self.small_font = None
-        self.tiny_font = None
+        self.font = pygame.font.Font(None, 24)
+        self.small_font = pygame.font.Font(None, 20)
+        self.tiny_font = pygame.font.Font(None, 16)
         self.tool_buttons: list[tuple[pygame.Rect, str]] = []
         self.action_buttons: dict[str, pygame.Rect] = {}
         self._tool_palette_bottom = 0
