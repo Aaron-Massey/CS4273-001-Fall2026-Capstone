@@ -1,4 +1,4 @@
-# Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations
+# Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations 
 
 ## Project Description
 
@@ -109,3 +109,22 @@ Tests cover: straight-line pathfinding, obstacle avoidance, unreachable goal han
 2. Develop collaborative multi-agent strategies
 3. Expand mission scenarios (search and rescue, disaster response)
 4. Add dynamic terrain modifiers (weather, fire zones) to the movement cost model
+
+## Timeline
+
+### Sprint 1 - Debugging/Workflow:
+
+Focusing on locating bugs and organizing a constructive workflow for us to effectively work on our codebase
+
+### Sprint 2 - Expanding Map and Game Balance
+
+Focusing on expanding the grid simulation and balancing the different vehicles/properties of the game
+
+## Contributors
+
+Joshua Robinson - Product Owner
+Kade DuBois - Sprint Master 1
+Terriauna James - Sprint Master 2
+Emily Peterson - Sprint Master 3
+Aaron Massey - Quality Assurance
+Bryan McLaughlin - Client/Mentor
