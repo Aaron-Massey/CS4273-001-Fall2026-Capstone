@@ -84,4 +84,4 @@ jobs:
       - name: Static Type Check (Mypy)
         run: |
           # Checks src directory or project root for type errors
-          uv run mypy src/ --ignore-missing-imports || mypy . --ignore-missing-imports
+          uv run mypy src/ --ignore-missing-imports
