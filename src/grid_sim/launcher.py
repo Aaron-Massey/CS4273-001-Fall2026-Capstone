@@ -83,6 +83,7 @@ def _get_preview_for_map(state: LauncherState, map_data: MapData, cache_key: str
             return None
     return state.preview_cache[cache_key]
 
+#KadenDuB
 def _get_tab_rects():
     # Purpose
     # Calculate the position and size of each navigation tab.
@@ -119,6 +120,7 @@ def _get_tab_rects():
     # the same positions instead of calculating again
     return rects
 
+#KadenDuB
 def _draw_tab_bar(window, font, hovered, selected):
     # Inputs:
     # window    - The Pygame surface where the navigation bar is drawn.
@@ -414,6 +416,8 @@ def launch(editor_map: Optional[MapData] = None):
     window = pygame.display.set_mode((TOTAL_W, TOTAL_H))
     pygame.display.set_caption("SWORD")
 
+
+#KadenDuB
     try:
         tab_font = pygame.font.SysFont("seqoeui", 17)
         title_font = pygame.font.SysFont("seqoeui", 26, bold=True)
