@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    name: Lint, Type Check & Test
+    name: Check Tests (Pytest)
     runs-on: ubuntu-latest
 
     steps:
@@ -36,7 +36,7 @@ jobs:
           uv run pytest -v
 
   check-formatting:
-    name: Check formatting with ruff
+    name: Check formatting (Ruff)
     runs-on: ubuntu-latest
 
     steps:
@@ -62,7 +62,7 @@ jobs:
           uv run ruff format --check .
 
   check-typing:
-    name: Check static-types with mypy
+    name: Check static-types (mypy)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
