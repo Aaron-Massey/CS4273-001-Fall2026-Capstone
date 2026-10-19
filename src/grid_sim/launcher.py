@@ -415,15 +415,15 @@ def launch(editor_map: Optional[MapData] = None):
     pygame.display.set_caption("SWORD")
 
     try:
-        tab_font = pygame.font.SysFont("monospace", 13)
-        title_font = pygame.font.SysFont("monospace", 24, bold=True)
-        body_font = pygame.font.SysFont("monospace", 15)
-        small_font = pygame.font.SysFont("monospace", 12)
+        tab_font = pygame.font.SysFont("seqoeui", 17)
+        title_font = pygame.font.SysFont("seqoeui", 26, bold=True)
+        body_font = pygame.font.SysFont("seqoeui", 16)
+        small_font = pygame.font.SysFont("seqoeui", 13)
     except Exception:
-        tab_font = pygame.font.Font(None, 18)
+        tab_font = pygame.font.Font(None, 20)
         title_font = pygame.font.Font(None, 32)
         body_font = pygame.font.Font(None, 22)
-        small_font = pygame.font.Font(None, 16)
+        small_font = pygame.font.Font(None, 18)
 
     state = LauncherState()
     state.preview_sim = _make_preview_surface(SimulationManager())
