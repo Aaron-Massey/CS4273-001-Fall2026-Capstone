@@ -8,9 +8,9 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-  "pygame",
   "numpy",
   "perlin_numpy",
+  "pygame-ce>=2.5.8",
 ]
 
 [dependency-groups]
@@ -29,5 +29,6 @@ waypoint_demo = "capstone.main:main"
 requires = ["uv_build>=0.9.0,<0.10.0"]
 build-backend = "uv_build"
 
-
+[tool.pytest.ini_options]
+pythonpath = ["src"]
 
