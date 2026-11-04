@@ -1,0 +1,111 @@
+from grid_sim.entities import Helicopter, Movable, Wall
+from grid_sim.grid import Grid
+from grid_sim.map_editor import MapEditor, TOOL_HELICOPTER
+from grid_sim.map_data import MapData, MovableSpawnData, ZoneData
+from grid_sim.map_runtime import build_runtime_world
+from grid_sim.metrics import Zone
+from grid_sim.sim_export import _overall_outcome, _stop_reason
+from grid_sim.simulation import SimulationManager
+
+
+def test_randomized_spawn_includes_one_helicopter():
+    simulation = SimulationManager.__new__(SimulationManager)
+    simulation.grid = Grid()
+    simulation.start_zone = Zone("Start", 0, 0, 4, 4)
+    simulation.movables = []
+
+    simulation._spawn_movables()
+
+    helicopters = [m for m in simulation.movables if isinstance(m, Helicopter)]
+    assert len(helicopters) == 1
+    assert len(simulation.movables) == 3
+    assert len({(m.x_pos, m.y_pos) for m in simulation.movables}) == 3
+
+
+def _map_with_helicopter():
+    return MapData(
+        movables=[MovableSpawnData(1, 1, (0, 170, 100), "helicopter")],
+        start_zone=ZoneData("Start", 0, 0, 3, 3),
+        dest_zone=ZoneData("Objective", 8, 8, 2, 2),
+    )
+
+
+def test_helicopter_can_fly_over_blocking_terrain_and_preserves_it():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    wall = Wall(2, 1)
+    grid.add_entity(helicopter)
+    grid.add_entity(wall)
+
+    assert helicopter.plan_step(1, 0, grid)
+    assert helicopter.plan_step(1, 0, grid)
+    helicopter.start_movement()
+
+    assert helicopter.advance_one_step(grid)
+    assert grid.entities[(2, 1)] is helicopter
+    assert helicopter.advance_one_step(grid)
+    assert grid.entities[(2, 1)] is wall
+    assert (3, 1) in grid.entities and grid.entities[(3, 1)] is helicopter
+
+
+def test_helicopter_cannot_fly_through_another_movable():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    movable = Movable((0, 0, 255), 2, 1)
+    grid.add_entity(helicopter)
+    grid.add_entity(movable)
+
+    assert not helicopter.plan_step(1, 0, grid)
+
+
+def test_helicopter_is_immune_to_fire_damage():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    grid.add_entity(helicopter)
+    grid.add_fire(1, 1)
+    grid.add_fire(2, 1)
+
+    helicopter.apply_fire_damage(grid)
+
+    assert helicopter.health == helicopter.max_health
+    assert helicopter.fire_damage_taken == 0
+    assert helicopter.time_in_fire == 0
+    assert helicopter.time_near_fire == 0
+    assert not helicopter.destroyed
+
+
+def test_map_editor_can_place_a_helicopter_spawn():
+    editor = MapEditor(_map_with_helicopter())
+    editor.current_tool = TOOL_HELICOPTER
+
+    editor._apply_tool((3, 4))
+
+    spawn = next(m for m in editor.map_data.movables if (m.x, m.y) == (3, 4))
+    assert spawn.entity_type == "helicopter"
+
+
+def test_helicopter_map_data_round_trips_without_a_destination_objective():
+    map_data = _map_with_helicopter()
+    restored = MapData.from_dict(map_data.to_dict())
+    world = build_runtime_world(restored)
+    helicopter = world.movables[0]
+
+    assert isinstance(helicopter, Helicopter)
+    assert helicopter.entity_type == "helicopter"
+
+    simulation = SimulationManager.__new__(SimulationManager)
+    simulation.movables = world.movables
+    simulation.dest_zone = Zone("Objective", 8, 8, 2, 2)
+    simulation.objective_cells = [(8, 8)]
+    simulation._assign_objectives_and_metrics(randomize_metrics=False)
+
+    assert helicopter.metrics.destination_zone is None
+    assert helicopter.metrics.objective_cell is None
+    assert not helicopter.metrics.reached_destination
+
+    reason = _stop_reason(
+        helicopter,
+        {"steps_planned": 2, "steps_taken": 2, "collisions": 0},
+    )
+    assert reason["code"] == "completed_path_no_destination"
+    assert _overall_outcome([{"stop_reason": reason}])["outcome"] == "success"

@@ -6,7 +6,7 @@ from typing import List, Optional, Tuple
 import pygame
 
 from .config import BACK_BUTTON_RECT
-from .entities import Movable
+from .entities import Helicopter, Movable
 from .generation import generate_walls
 from .grid import Grid
 from .map_data import MapData, MovableSpawnData, ZoneData
@@ -130,7 +130,10 @@ class SimulationManager:
 
         # Save each movable's original spawn location rather than its final position.
         movables = [
-            MovableSpawnData(m.start_x, m.start_y, m.color) for m in self.movables
+            MovableSpawnData(
+                m.start_x, m.start_y, m.color, getattr(m, "entity_type", "movable")
+            )
+            for m in self.movables
         ]
         start_zone = ZoneData(
             self.start_zone.name,
@@ -162,10 +165,10 @@ class SimulationManager:
         )
 
     def _spawn_movables(self, count: int = 2):
-        # Place entities in distinct, unblocked cells inside the start zone.
+        # Place the regular units and one helicopter in distinct start-zone cells.
         occupied = set()
 
-        for _ in range(count):
+        for index in range(count + 1):
             sx, sy = self.start_zone.random_point()
             while (sx, sy) in occupied or self.grid.is_blocked(sx, sy):
                 sx, sy = self.start_zone.random_point()
@@ -181,7 +184,10 @@ class SimulationManager:
 
                 break
 
-            movable = Movable((0, 0, 255), sx, sy)
+            if index == count:
+                movable = Helicopter((0, 170, 100), sx, sy)
+            else:
+                movable = Movable((0, 0, 255), sx, sy)
             self.movables.append(movable)
             self.grid.add_entity(movable)
             occupied.add((sx, sy))
@@ -231,7 +237,11 @@ class SimulationManager:
                 movable.metrics = random_entity_metrics()
 
             movable.metrics.destination_zone = self.dest_zone
-            movable.metrics.objective_cell = available.pop() if available else None
+            if movable.requires_destination:
+                movable.metrics.objective_cell = available.pop() if available else None
+            else:
+                movable.metrics.destination_zone = None
+                movable.metrics.objective_cell = None
             movable.metrics.reached_destination = False
             movable.metrics.detected_entities.clear()
             movable.metrics.ran_out_of_fuel = False

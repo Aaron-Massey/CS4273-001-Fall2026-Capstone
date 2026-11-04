@@ -11,6 +11,7 @@ class Grid:
     def __init__(self):
         # Maps grid coordinate tuples to entities occupying that tile.
         self.entities = {}  # {(x, y): entity}
+        self._overlaid_entities = {}
 
         # Fire is tracked separately from entities because many cells can be on fire
         # without being an actual entity object in the map.
@@ -35,14 +36,14 @@ class Grid:
 
         Hook this into metrics.cell_movement_cost for fuel-aware pathing.
         """
-        entity = self.entities.get((x, y))
+        entity = self._overlaid_entities.get((x, y), self.entities.get((x, y)))
         if isinstance(entity, Forest):
             return Forest.COST_MULTIPLIER
         return 1.0
 
     def is_forest(self, x, y):
         """Check if a cell contains a forest tile."""
-        entity = self.entities.get((x, y))
+        entity = self._overlaid_entities.get((x, y), self.entities.get((x, y)))
         return isinstance(entity, Forest)
 
     def add_fire(self, x, y):
@@ -68,7 +69,14 @@ class Grid:
 
         return False
 
-    def move_entity(self, entity, new_x, new_y, ignore_blocking=False):
+    def move_entity(
+        self,
+        entity,
+        new_x,
+        new_y,
+        ignore_blocking=False,
+        preserve_occupied=False,
+    ):
         # Prevent movement outside the grid bounds.
         if not (0 <= new_x < GRID_WIDTH and 0 <= new_y < GRID_HEIGHT):
             return False
@@ -82,12 +90,18 @@ class Grid:
             return False
 
         old_key = (entity.x_pos, entity.y_pos)
-        if old_key in self.entities:
+        if self.entities.get(old_key) is entity:
             del self.entities[old_key]
+            underlying = self._overlaid_entities.pop(old_key, None)
+            if underlying is not None:
+                self.entities[old_key] = underlying
 
+        new_key = (new_x, new_y)
+        if preserve_occupied and new_key in self.entities:
+            self._overlaid_entities[new_key] = self.entities[new_key]
         entity.x_pos = new_x
         entity.y_pos = new_y
-        self.entities[(new_x, new_y)] = entity
+        self.entities[new_key] = entity
         return True
 
     def rand_gen_walls(self, count):

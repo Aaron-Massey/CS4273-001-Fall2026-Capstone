@@ -162,7 +162,7 @@ class SimulationRenderer:
         # Show planning controls and detailed metrics for whichever entities are selected.
         lines = [
             "PHASE: PLANNING",
-            "Click a blue square to select it.",
+            "Click a unit to select it.",
             "Arrow keys: plan path",
             "Backspace: undo   C: clear",
             "Enter: start   Space: pause",
@@ -185,6 +185,8 @@ class SimulationRenderer:
                 if metrics.objective_cell is not None:
                     ox, oy = metrics.objective_cell
                     lines.append(f"Assigned objective: ({ox}, {oy})")
+                elif not movable.requires_destination:
+                    lines.append("Objective: None")
 
         self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
 
@@ -203,9 +205,14 @@ class SimulationRenderer:
             if metrics is None:
                 continue
 
-            objective_status = "reached" if metrics.reached_destination else "en route"
+            if not movable.requires_destination:
+                objective_status = "none"
+            else:
+                objective_status = (
+                    "reached" if metrics.reached_destination else "en route"
+                )
             lines.append("")
-            lines.append(f"Entity {index}")
+            lines.append(f"{movable.entity_type.title()} {index}")
             lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
             lines.append(f"Move cost: {metrics.total_movement_cost:.1f}")
             lines.append(f"Objective: {objective_status}")
