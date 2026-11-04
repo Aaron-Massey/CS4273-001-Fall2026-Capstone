@@ -1,3 +1,5 @@
+import pygame
+
 from grid_sim.entities import Helicopter, Movable, Wall
 from grid_sim.grid import Grid
 from grid_sim.map_editor import MapEditor, TOOL_HELICOPTER
@@ -46,6 +48,17 @@ def test_helicopter_can_fly_over_blocking_terrain_and_preserves_it():
     assert helicopter.advance_one_step(grid)
     assert grid.entities[(2, 1)] is wall
     assert (3, 1) in grid.entities and grid.entities[(3, 1)] is helicopter
+
+
+def test_regular_movable_draws_its_planned_path():
+    surface = pygame.Surface((100, 100))
+    surface.fill((0, 0, 0))
+    movable = Movable((0, 0, 255), 0, 0)
+    movable.planned_cells.append((1, 0))
+
+    movable.draw(surface)
+
+    assert surface.get_at((15, 15))[:3] == movable.color
 
 
 def test_helicopter_cannot_fly_through_another_movable():

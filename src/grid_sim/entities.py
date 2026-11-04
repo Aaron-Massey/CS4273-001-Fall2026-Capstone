@@ -240,6 +240,25 @@ class Movable(Entity):
             self.destroyed = True
             self.selected = False
 
+    def draw(self, window):
+        # Draw planned path dots first so the entity appears on top of them.
+        for x, y in self.planned_cells:
+            dot = pygame.Rect(
+                x * CELL_SIZE + self.PATH_DOT_INSET,
+                y * CELL_SIZE + self.PATH_DOT_INSET,
+                CELL_SIZE - 2 * self.PATH_DOT_INSET,
+                CELL_SIZE - 2 * self.PATH_DOT_INSET,
+            )
+            pygame.draw.rect(window, self.color, dot)
+
+        super().draw(window)
+        if self.selected:
+            # Highlight the current tile when the entity is selected.
+            rect = pygame.Rect(
+                self.x_pos * CELL_SIZE, self.y_pos * CELL_SIZE, CELL_SIZE, CELL_SIZE
+            )
+            pygame.draw.rect(window, (255, 255, 255), rect, 3)
+
 
 class Helicopter(Movable):
     """A manually planned movable that can fly over obstacles and fire."""
@@ -272,35 +291,3 @@ class Helicopter(Movable):
 
     def apply_fire_damage(self, grid):
         return
-
-    # Movement was originally done manually this way through WASD.
-    # Keeping this here in case we ever need something like it in the future.
-    # def move(self, dx, dy, grid):
-    #     new_x = self.x_pos + dx
-    #     new_y = self.y_pos + dy
-    #
-    #     if 0 <= new_x < GRID_WIDTH and 0 <= new_y < GRID_HEIGHT:
-    #         if not grid.is_blocked(new_x, new_y):
-    #             del grid.entities[(self.x_pos, self.y_pos)]
-    #             self.x_pos = new_x
-    #             self.y_pos = new_y
-    #             grid.entities[(self.x_pos, self.y_pos)] = self
-
-    def draw(self, window):
-        # Draw planned path dots first so the entity appears on top of them.
-        for x, y in self.planned_cells:
-            dot = pygame.Rect(
-                x * CELL_SIZE + self.PATH_DOT_INSET,
-                y * CELL_SIZE + self.PATH_DOT_INSET,
-                CELL_SIZE - 2 * self.PATH_DOT_INSET,
-                CELL_SIZE - 2 * self.PATH_DOT_INSET,
-            )
-            pygame.draw.rect(window, self.color, dot)
-
-        super().draw(window)
-        if self.selected:
-            # Highlight the current tile when the entity is selected.
-            rect = pygame.Rect(
-                self.x_pos * CELL_SIZE, self.y_pos * CELL_SIZE, CELL_SIZE, CELL_SIZE
-            )
-            pygame.draw.rect(window, (255, 255, 255), rect, 3)
