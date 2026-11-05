@@ -109,6 +109,8 @@ Tests cover: straight-line pathfinding, obstacle avoidance, unreachable goal han
 2. Develop collaborative multi-agent strategies
 3. Expand mission scenarios (search and rescue, disaster response)
 4. Add dynamic terrain modifiers (weather, fire zones) to the movement cost model
+5. Implement json database in order to allow for autonomous COAs
+6. Improve readability by adding a user manual 
 
 ## Timeline
 
@@ -119,6 +121,11 @@ Focusing on locating bugs and organizing a constructive workflow for us to effec
 ### Sprint 2 - Expanding Map and Game Balance
 
 Focusing on expanding the grid simulation and balancing the different vehicles/properties of the game
+
+### Sprint 3 - Helicopter and its features
+
+Add a helicopter entity and add its features into the simulation
+
 
 ## Contributors
 
