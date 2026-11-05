@@ -21,7 +21,9 @@ def is_adjacent(a: Point, b: Point) -> bool:
     return abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
 
 
-def assert_valid_path(grid: List[List[int]], start: Point, goal: Point, path: List[Point]):
+def assert_valid_path(
+    grid: List[List[int]], start: Point, goal: Point, path: List[Point]
+):
     # Helper function to validate a returned path. Makes sure path starts at start and ends at goal,
     # all points are in bounds, no blocked cells are used, and all moves are adjacent
     assert path[0] == start
