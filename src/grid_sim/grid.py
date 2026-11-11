@@ -46,6 +46,11 @@ class Grid:
         entity = self._overlaid_entities.get((x, y), self.entities.get((x, y)))
         return isinstance(entity, Forest)
 
+    def is_water(self, x, y):
+        """Check if a cell contains a water tile."""
+        entity = self._overlaid_entities.get((x, y), self.entities.get((x, y)))
+        return isinstance(entity, Water)
+
     def add_fire(self, x, y):
         # Fire is stored separately from entities so it behaves like a hazard layer.
         if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:

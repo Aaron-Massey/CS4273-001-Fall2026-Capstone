@@ -8,6 +8,7 @@ from grid_sim.map_runtime import build_runtime_world
 from grid_sim.metrics import Zone
 from grid_sim.sim_export import _overall_outcome, _stop_reason
 from grid_sim.simulation import SimulationManager
+from grid_sim.terrain import Water
 
 
 def test_randomized_spawn_includes_one_helicopter():
@@ -69,6 +70,52 @@ def test_helicopter_cannot_fly_through_another_movable():
     grid.add_entity(movable)
 
     assert not helicopter.plan_step(1, 0, grid)
+
+
+def test_helicopter_pauses_to_pick_up_water_and_tracks_it():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    water = Water(2, 1)
+    grid.add_entity(helicopter)
+    grid.add_entity(water)
+
+    assert helicopter.plan_step(1, 0, grid)
+    assert helicopter.plan_step(1, 0, grid)
+    helicopter.start_movement()
+
+    assert helicopter.advance_one_step(grid)
+    assert (helicopter.x_pos, helicopter.y_pos) == (2, 1)
+    assert not helicopter.has_water
+    assert helicopter.is_waiting_for_water
+
+    assert not helicopter.advance_one_step(grid)
+    assert (helicopter.x_pos, helicopter.y_pos) == (2, 1)
+    assert helicopter.has_water
+    assert not helicopter.is_waiting_for_water
+
+    assert helicopter.advance_one_step(grid)
+    assert grid.entities[(2, 1)] is water
+
+    helicopter.reset_to_start(grid)
+    assert not helicopter.has_water
+    assert not helicopter.is_waiting_for_water
+
+
+def test_helicopter_waits_for_water_pickup_before_finishing_path():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    grid.add_entity(helicopter)
+    grid.add_entity(Water(2, 1))
+
+    assert helicopter.plan_step(1, 0, grid)
+    helicopter.start_movement()
+
+    assert helicopter.advance_one_step(grid)
+    assert not helicopter.is_done()
+
+    assert not helicopter.advance_one_step(grid)
+    assert helicopter.has_water
+    assert helicopter.is_done()
 
 
 def test_helicopter_is_immune_to_fire_damage():

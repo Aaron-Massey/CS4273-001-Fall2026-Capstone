@@ -267,6 +267,39 @@ class Helicopter(Movable):
     can_pass_through_obstacles = True
     requires_destination = False
 
+    def __init__(self, color, x_pos, y_pos):
+        super().__init__(color, x_pos, y_pos)
+        self.has_water = False
+        self._water_pickup_pending = False
+
+    @property
+    def is_waiting_for_water(self):
+        return self._water_pickup_pending
+
+    def start_movement(self):
+        super().start_movement()
+        self.has_water = False
+        self._water_pickup_pending = False
+
+    def reset_to_start(self, grid):
+        super().reset_to_start(grid)
+        self.has_water = False
+        self._water_pickup_pending = False
+
+    def is_done(self):
+        return super().is_done() and not self._water_pickup_pending
+
+    def advance_one_step(self, grid):
+        if self._water_pickup_pending:
+            self._water_pickup_pending = False
+            self.has_water = True
+            return False
+
+        moved = super().advance_one_step(grid)
+        if moved and not self.has_water and grid.is_water(self.x_pos, self.y_pos):
+            self._water_pickup_pending = True
+        return moved
+
     def draw(self, window):
         super().draw(window)
         center_x = self.x_pos * CELL_SIZE + CELL_SIZE // 2

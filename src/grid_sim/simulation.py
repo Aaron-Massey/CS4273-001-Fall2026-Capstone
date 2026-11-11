@@ -363,6 +363,11 @@ class SimulationManager:
         for movable in self.movables:
             has_metrics = hasattr(movable, "metrics") and movable.metrics is not None
 
+            if isinstance(movable, Helicopter) and movable.is_waiting_for_water:
+                movable.advance_one_step(self.grid)
+                movable.apply_fire_damage(self.grid)
+                continue
+
             if has_metrics and not movable.metrics.has_fuel_for_step():
                 # An entity without enough fuel cannot move but can still take fire damage.
                 if not movable.metrics.ran_out_of_fuel:
