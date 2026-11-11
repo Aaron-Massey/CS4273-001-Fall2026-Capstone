@@ -16,6 +16,7 @@ class Grid:
         # Fire is tracked separately from entities because many cells can be on fire
         # without being an actual entity object in the map.
         self.fire_tiles = set()
+        self.fireproof_tiles = set()
 
         # Objective cells are tiles reserved for mission goals and should not be burned.
         self.objective_cells = set()
@@ -53,7 +54,11 @@ class Grid:
 
     def add_fire(self, x, y):
         # Fire is stored separately from entities so it behaves like a hazard layer.
-        if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:
+        if (
+            0 <= x < GRID_WIDTH
+            and 0 <= y < GRID_HEIGHT
+            and (x, y) not in self.fireproof_tiles
+        ):
             self.fire_tiles.add((x, y))
 
     def is_fire(self, x, y):
@@ -68,10 +73,12 @@ class Grid:
         return True
 
     def extinguish_fire_area(self, center_x, center_y, radius=1):
-        """Extinguish fire in a square area centered on a cell."""
+        """Extinguish and protect a square area centered on a cell."""
         extinguished = 0
         for x in range(center_x - radius, center_x + radius + 1):
             for y in range(center_y - radius, center_y + radius + 1):
+                if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:
+                    self.fireproof_tiles.add((x, y))
                 extinguished += self.extinguish_fire(x, y)
         return extinguished
 
@@ -316,7 +323,11 @@ class Grid:
                 continue
 
             # Fire should not spread into blocked terrain or objective cells.
-            if self.is_blocked(nx, ny) or (nx, ny) in self.objective_cells:
+            if (
+                self.is_blocked(nx, ny)
+                or (nx, ny) in self.objective_cells
+                or (nx, ny) in self.fireproof_tiles
+            ):
                 continue
 
             # Forest catches fire more easily than open ground.

@@ -249,6 +249,7 @@ class SimulationManager:
     def restore_initial_fire(self):
         # Reset fire to the snapshot captured when the current world was created.
         self.grid.fire_tiles.clear()
+        self.grid.fireproof_tiles.clear()
         for x, y in self.initial_fire_positions:
             self.grid.add_fire(x, y)
 

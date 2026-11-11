@@ -140,7 +140,7 @@ def test_clicking_helicopter_path_tile_toggles_drop_point():
     assert helicopter.drop_points == set()
 
 
-def test_helicopter_drops_water_at_marked_path_tile():
+def test_helicopter_drop_clears_and_protects_3_by_3_area(monkeypatch):
     grid = Grid()
     helicopter = Helicopter((0, 170, 100), 1, 1)
     grid.add_entity(helicopter)
@@ -166,8 +166,30 @@ def test_helicopter_drops_water_at_marked_path_tile():
     for x in range(2, 5):
         for y in range(0, 3):
             assert not grid.is_fire(x, y)
+            assert (x, y) in grid.fireproof_tiles
     assert grid.is_fire(1, 1)
     assert grid.is_fire(5, 1)
+
+    grid.add_fire(3, 1)
+    assert not grid.is_fire(3, 1)
+
+    monkeypatch.setattr("grid_sim.grid.random.random", lambda: 0)
+    monkeypatch.setattr("grid_sim.grid.random.choice", lambda _: (1, 0))
+    grid.spread_fire()
+    assert not grid.is_fire(2, 1)
+
+
+def test_fireproof_tiles_reset_with_initial_fire():
+    grid = Grid()
+    simulation = SimulationManager.__new__(SimulationManager)
+    simulation.grid = grid
+    simulation.initial_fire_positions = [(1, 1)]
+    grid.extinguish_fire_area(3, 3)
+
+    simulation.restore_initial_fire()
+
+    assert grid.fireproof_tiles == set()
+    assert grid.is_fire(1, 1)
 
 
 def test_helicopter_is_immune_to_fire_damage():
