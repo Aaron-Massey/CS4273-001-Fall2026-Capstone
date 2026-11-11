@@ -108,7 +108,9 @@ class SimStats:
             pygame.draw.rect(window, entity.color, bar_rect, border_radius=3)
 
             # Entity label
-            label = font.render(f"Entity {i + 1}", True, entity.color)
+            label = font.render(
+                f"Vehicle {i + 1}: {entity.vehicle_type}", True, entity.color
+            )
             window.blit(label, (cx + 16, cy + 8))
 
             # Status badge

@@ -175,6 +175,7 @@ class SimulationRenderer:
             if movable.selected:
                 lines.append("")
                 lines.append(f"Vehicle {index}")
+                lines.append(f"Type: {movable.vehicle_type}")
                 if metrics is not None:
                     lines.append(f"Speed: {metrics.speed_tier.upper()}")
                     lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
@@ -208,6 +209,7 @@ class SimulationRenderer:
             objective_status = "reached" if metrics.reached_destination else "en route"
             lines.append("")
             lines.append(f"Vehicle {index}")
+            lines.append(f"Type: {movable.vehicle_type}")
             lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
             lines.append(f"Move cost: {metrics.total_movement_cost:.1f}")
             lines.append(f"Objective: {objective_status}")

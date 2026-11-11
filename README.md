@@ -38,6 +38,7 @@ The sim runs in three phases: Planning, Movement, and Finished.
 **Entity Metrics**
 
 Each entity has randomized attributes assigned at spawn:
+- Rescue vehicle type (ambulance, fire engine, brush truck, tanker, or search and rescue truck)
 - Speed tier (slow / medium / fast) — controls fuel burn rate per step
 - Fuel tank — limits total movement distance
 - Proximity radius — detection range for nearby entities (visualized as a translucent circle during movement)
