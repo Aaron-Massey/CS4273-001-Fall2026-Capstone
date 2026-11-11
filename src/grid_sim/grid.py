@@ -67,6 +67,14 @@ class Grid:
         self.fire_tiles.remove((x, y))
         return True
 
+    def extinguish_fire_area(self, center_x, center_y, radius=1):
+        """Extinguish fire in a square area centered on a cell."""
+        extinguished = 0
+        for x in range(center_x - radius, center_x + radius + 1):
+            for y in range(center_y - radius, center_y + radius + 1):
+                extinguished += self.extinguish_fire(x, y)
+        return extinguished
+
     def is_adjacent_to_fire(self, x, y):
         # Check the four neighboring cells to see if the entity is near flames.
         directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]

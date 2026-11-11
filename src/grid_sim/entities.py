@@ -333,7 +333,7 @@ class Helicopter(Movable):
         if not self.has_water or cell not in self.drop_points:
             return False
 
-        grid.extinguish_fire(*cell)
+        grid.extinguish_fire_area(*cell)
         self.has_water = False
         return True
 

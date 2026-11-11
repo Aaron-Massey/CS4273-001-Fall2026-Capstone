@@ -145,7 +145,11 @@ def test_helicopter_drops_water_at_marked_path_tile():
     helicopter = Helicopter((0, 170, 100), 1, 1)
     grid.add_entity(helicopter)
     grid.add_entity(Water(2, 1))
-    grid.add_fire(3, 1)
+    for x in range(2, 5):
+        for y in range(0, 3):
+            grid.add_fire(x, y)
+    grid.add_fire(1, 1)
+    grid.add_fire(5, 1)
 
     assert helicopter.plan_step(1, 0, grid)
     assert helicopter.plan_step(1, 0, grid)
@@ -159,7 +163,11 @@ def test_helicopter_drops_water_at_marked_path_tile():
 
     assert helicopter.advance_one_step(grid)
     assert not helicopter.has_water
-    assert not grid.is_fire(3, 1)
+    for x in range(2, 5):
+        for y in range(0, 3):
+            assert not grid.is_fire(x, y)
+    assert grid.is_fire(1, 1)
+    assert grid.is_fire(5, 1)
 
 
 def test_helicopter_is_immune_to_fire_damage():
