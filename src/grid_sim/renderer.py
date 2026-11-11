@@ -164,6 +164,7 @@ class SimulationRenderer:
             "PHASE: PLANNING",
             "Click a unit to select it.",
             "Arrow keys: plan path",
+            "Click a helicopter path tile to mark a water drop.",
             "Backspace: undo   C: clear",
             "Enter: start   Space: pause",
             "R: reset   G: regenerate map",

@@ -60,6 +60,13 @@ class Grid:
         # Returns True if this grid cell currently contains fire.
         return (x, y) in self.fire_tiles
 
+    def extinguish_fire(self, x, y):
+        """Remove fire from a cell, returning whether any fire was extinguished."""
+        if (x, y) not in self.fire_tiles:
+            return False
+        self.fire_tiles.remove((x, y))
+        return True
+
     def is_adjacent_to_fire(self, x, y):
         # Check the four neighboring cells to see if the entity is near flames.
         directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]

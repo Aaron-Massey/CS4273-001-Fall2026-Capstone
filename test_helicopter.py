@@ -1,6 +1,7 @@
 import pygame
 
 from grid_sim.entities import Helicopter, Movable, Wall
+from grid_sim.config import CELL_SIZE
 from grid_sim.grid import Grid
 from grid_sim.map_editor import MapEditor, TOOL_HELICOPTER
 from grid_sim.map_data import MapData, MovableSpawnData, ZoneData
@@ -116,6 +117,49 @@ def test_helicopter_waits_for_water_pickup_before_finishing_path():
     assert not helicopter.advance_one_step(grid)
     assert helicopter.has_water
     assert helicopter.is_done()
+
+
+def test_clicking_helicopter_path_tile_toggles_drop_point():
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    helicopter.planned_cells.append((3, 1))
+    simulation = SimulationManager.__new__(SimulationManager)
+    simulation.movables = [helicopter]
+
+    path_tile = (3 * CELL_SIZE + CELL_SIZE // 2, CELL_SIZE + CELL_SIZE // 2)
+    simulation.handle_click(path_tile)
+    assert helicopter.drop_points == {(3, 1)}
+
+    simulation.handle_click(path_tile)
+    assert helicopter.drop_points == set()
+
+    simulation.handle_click((4 * CELL_SIZE + 1, CELL_SIZE + 1))
+    assert helicopter.drop_points == set()
+
+    helicopter.drop_points.add((3, 1))
+    assert helicopter.undo_last_step()
+    assert helicopter.drop_points == set()
+
+
+def test_helicopter_drops_water_at_marked_path_tile():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    grid.add_entity(helicopter)
+    grid.add_entity(Water(2, 1))
+    grid.add_fire(3, 1)
+
+    assert helicopter.plan_step(1, 0, grid)
+    assert helicopter.plan_step(1, 0, grid)
+    helicopter.drop_points.add((3, 1))
+    helicopter.start_movement()
+
+    assert helicopter.advance_one_step(grid)
+    assert helicopter.is_waiting_for_water
+    assert not helicopter.advance_one_step(grid)
+    assert helicopter.has_water
+
+    assert helicopter.advance_one_step(grid)
+    assert not helicopter.has_water
+    assert not grid.is_fire(3, 1)
 
 
 def test_helicopter_is_immune_to_fire_damage():

@@ -268,13 +268,39 @@ class Helicopter(Movable):
     requires_destination = False
 
     def __init__(self, color, x_pos, y_pos):
+        self.drop_points = set()
         super().__init__(color, x_pos, y_pos)
         self.has_water = False
         self._water_pickup_pending = False
 
+    def _reset_planning_state(self):
+        super()._reset_planning_state()
+        self.drop_points.clear()
+
     @property
     def is_waiting_for_water(self):
         return self._water_pickup_pending
+
+    def handle_path_click(self, mouse_pos):
+        cell = (mouse_pos[0] // CELL_SIZE, mouse_pos[1] // CELL_SIZE)
+        if cell not in self.planned_cells:
+            return False
+
+        if cell in self.drop_points:
+            self.drop_points.remove(cell)
+        else:
+            self.drop_points.add(cell)
+        return True
+
+    def undo_last_step(self):
+        if not self.planned_cells:
+            return False
+
+        removed_cell = self.planned_cells[-1]
+        undone = super().undo_last_step()
+        if undone and removed_cell not in self.planned_cells:
+            self.drop_points.discard(removed_cell)
+        return undone
 
     def start_movement(self):
         super().start_movement()
@@ -296,12 +322,31 @@ class Helicopter(Movable):
             return False
 
         moved = super().advance_one_step(grid)
-        if moved and not self.has_water and grid.is_water(self.x_pos, self.y_pos):
-            self._water_pickup_pending = True
+        if moved:
+            self.drop_water(grid)
+            if not self.has_water and grid.is_water(self.x_pos, self.y_pos):
+                self._water_pickup_pending = True
         return moved
+
+    def drop_water(self, grid):
+        cell = (self.x_pos, self.y_pos)
+        if not self.has_water or cell not in self.drop_points:
+            return False
+
+        grid.extinguish_fire(*cell)
+        self.has_water = False
+        return True
 
     def draw(self, window):
         super().draw(window)
+        for x, y in self.drop_points:
+            center = (
+                x * CELL_SIZE + CELL_SIZE // 2,
+                y * CELL_SIZE + CELL_SIZE // 2,
+            )
+            pygame.draw.circle(window, (255, 230, 70), center, CELL_SIZE // 3, 2)
+            pygame.draw.circle(window, (255, 230, 70), center, 3)
+
         center_x = self.x_pos * CELL_SIZE + CELL_SIZE // 2
         top_y = self.y_pos * CELL_SIZE + max(2, CELL_SIZE // 5)
         bottom_y = self.y_pos * CELL_SIZE + CELL_SIZE - max(2, CELL_SIZE // 5)

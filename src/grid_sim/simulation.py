@@ -417,6 +417,10 @@ class SimulationManager:
         return [m for m in self.movables if m.selected]
 
     def handle_click(self, mouse_pos):
+        for movable in self.movables:
+            if isinstance(movable, Helicopter) and movable.handle_path_click(mouse_pos):
+                return
+
         # Forward grid clicks to every movable so each can update its selection state.
         for movable in self.movables:
             movable.handle_click(mouse_pos)
