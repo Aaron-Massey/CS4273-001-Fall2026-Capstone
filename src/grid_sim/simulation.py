@@ -16,6 +16,7 @@ from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 from .sim_export import export_sim_results
 from .stats import SimStats
 from .config import GRID_WIDTH, GRID_HEIGHT
+from .camera import Camera
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class SimulationManager:
         self.grid = Grid()
         self.stats = SimStats()
         self.timing = SimulationTiming()
+        self.camera = Camera()
 
         self.phase = PHASE_PLANNING
         self.paused = False
