@@ -1,9 +1,9 @@
 # Each grid cell is drawn as a square of this many pixels.
 CELL_SIZE = 20
 
-# The simulation board is a fixed-size grid of 30x30 tiles.
-GRID_WIDTH = 30
-GRID_HEIGHT = 30
+# The simulation board is a fixed-size grid of 50x35 tiles.
+GRID_WIDTH = 50
+GRID_HEIGHT = 35
 
 # The play area dimensions are derived from the cell size and grid dimensions.
 WINDOW_WIDTH = CELL_SIZE * GRID_WIDTH
