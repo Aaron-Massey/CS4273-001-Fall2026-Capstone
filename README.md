@@ -18,7 +18,7 @@ A simulation-based research project focused on autonomous and operator-assisted 
 ├── grid_sim/
 │   ├── game.py              # Main simulation loop and phase management
 │   ├── grid.py              # Grid state, entity placement, wall/fire generation and spread
-│   ├── entities.py          # Entity classes: Entity, Wall, Movable; health and fire damage logic
+│   ├── entities.py          # Entity classes: Entity, Wall, Movable, Helicopter; health and fire damage logic
 │   ├── metrics.py           # Fuel model, speed tiers, zone tracking, path cost
 │   ├── stats.py             # Per-entity stat tracking and summary screen
 │   └── config.py            # Grid dimensions, colors, FPS
@@ -50,6 +50,7 @@ Each entity has randomized attributes assigned at spawn:
 - Entities standing on a fire tile take direct damage; entities adjacent to fire take reduced damage
 - Damage scales with consecutive ticks of exposure (up to 2x multiplier)
 - Destroyed entities stop moving and are marked as incomplete in the summary
+- Helicopters can fly through obstacles, are immune to fire damage, and complete routes without a destination objective
 
 **Environment**
 
