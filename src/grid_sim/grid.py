@@ -11,10 +11,12 @@ class Grid:
     def __init__(self):
         # Maps grid coordinate tuples to entities occupying that tile.
         self.entities = {}  # {(x, y): entity}
+        self._overlaid_entities = {}
 
         # Fire is tracked separately from entities because many cells can be on fire
         # without being an actual entity object in the map.
         self.fire_tiles = set()
+        self.fireproof_tiles = set()
 
         # Objective cells are tiles reserved for mission goals and should not be burned.
         self.objective_cells = set()
@@ -35,24 +37,50 @@ class Grid:
 
         Hook this into metrics.cell_movement_cost for fuel-aware pathing.
         """
-        entity = self.entities.get((x, y))
+        entity = self._overlaid_entities.get((x, y), self.entities.get((x, y)))
         if isinstance(entity, Forest):
             return Forest.COST_MULTIPLIER
         return 1.0
 
     def is_forest(self, x, y):
         """Check if a cell contains a forest tile."""
-        entity = self.entities.get((x, y))
+        entity = self._overlaid_entities.get((x, y), self.entities.get((x, y)))
         return isinstance(entity, Forest)
+
+    def is_water(self, x, y):
+        """Check if a cell contains a water tile."""
+        entity = self._overlaid_entities.get((x, y), self.entities.get((x, y)))
+        return isinstance(entity, Water)
 
     def add_fire(self, x, y):
         # Fire is stored separately from entities so it behaves like a hazard layer.
-        if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:
+        if (
+            0 <= x < GRID_WIDTH
+            and 0 <= y < GRID_HEIGHT
+            and (x, y) not in self.fireproof_tiles
+        ):
             self.fire_tiles.add((x, y))
 
     def is_fire(self, x, y):
         # Returns True if this grid cell currently contains fire.
         return (x, y) in self.fire_tiles
+
+    def extinguish_fire(self, x, y):
+        """Remove fire from a cell, returning whether any fire was extinguished."""
+        if (x, y) not in self.fire_tiles:
+            return False
+        self.fire_tiles.remove((x, y))
+        return True
+
+    def extinguish_fire_area(self, center_x, center_y, radius=1):
+        """Extinguish and protect a square area centered on a cell."""
+        extinguished = 0
+        for x in range(center_x - radius, center_x + radius + 1):
+            for y in range(center_y - radius, center_y + radius + 1):
+                if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:
+                    self.fireproof_tiles.add((x, y))
+                extinguished += self.extinguish_fire(x, y)
+        return extinguished
 
     def is_adjacent_to_fire(self, x, y):
         # Check the four neighboring cells to see if the entity is near flames.
@@ -68,7 +96,14 @@ class Grid:
 
         return False
 
-    def move_entity(self, entity, new_x, new_y, ignore_blocking=False):
+    def move_entity(
+        self,
+        entity,
+        new_x,
+        new_y,
+        ignore_blocking=False,
+        preserve_occupied=False,
+    ):
         # Prevent movement outside the grid bounds.
         if not (0 <= new_x < GRID_WIDTH and 0 <= new_y < GRID_HEIGHT):
             return False
@@ -82,12 +117,18 @@ class Grid:
             return False
 
         old_key = (entity.x_pos, entity.y_pos)
-        if old_key in self.entities:
+        if self.entities.get(old_key) is entity:
             del self.entities[old_key]
+            underlying = self._overlaid_entities.pop(old_key, None)
+            if underlying is not None:
+                self.entities[old_key] = underlying
 
+        new_key = (new_x, new_y)
+        if preserve_occupied and new_key in self.entities:
+            self._overlaid_entities[new_key] = self.entities[new_key]
         entity.x_pos = new_x
         entity.y_pos = new_y
-        self.entities[(new_x, new_y)] = entity
+        self.entities[new_key] = entity
         return True
 
     def rand_gen_walls(self, count):
@@ -282,7 +323,11 @@ class Grid:
                 continue
 
             # Fire should not spread into blocked terrain or objective cells.
-            if self.is_blocked(nx, ny) or (nx, ny) in self.objective_cells:
+            if (
+                self.is_blocked(nx, ny)
+                or (nx, ny) in self.objective_cells
+                or (nx, ny) in self.fireproof_tiles
+            ):
                 continue
 
             # Forest catches fire more easily than open ground.

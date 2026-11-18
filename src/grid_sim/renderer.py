@@ -177,8 +177,9 @@ class SimulationRenderer:
         # Show planning controls and detailed metrics for whichever entities are selected.
         lines = [
             "PHASE: PLANNING",
-            "Click a blue square to select it.",
+            "Click a unit to select it.",
             "Arrow keys: plan path",
+            "Click a helicopter path tile to mark a water drop.",
             "Backspace: undo   C: clear",
             "Enter: start   Space: pause",
             "R: reset   G: regenerate map",
@@ -221,7 +222,12 @@ class SimulationRenderer:
             if metrics is None:
                 continue
 
-            objective_status = "reached" if metrics.reached_destination else "en route"
+            if not movable.requires_destination:
+                objective_status = "none"
+            else:
+                objective_status = (
+                    "reached" if metrics.reached_destination else "en route"
+                )
             lines.append("")
             lines.append(f"Vehicle {index}")
             lines.append(f"Type: {movable.vehicle_type}")

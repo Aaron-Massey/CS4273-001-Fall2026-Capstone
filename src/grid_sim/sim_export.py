@@ -29,11 +29,16 @@ def _stop_reason(entity, stats_data: dict) -> dict:
     m = getattr(entity, "metrics", None)
 
     if entity.destroyed:
+        failure_target = (
+            "completing its planned path"
+            if not getattr(entity, "requires_destination", True)
+            else "reaching its destination"
+        )
         return {
             "code": "destroyed_by_fire",
             "label": "Destroyed by Fire",
             "detail": (
-                f"Entity was destroyed before reaching its destination. "
+                f"Entity was destroyed before {failure_target}. "
                 f"It took {entity.fire_damage_taken:.1f} total fire damage over "
                 f"{entity.time_in_fire} tick(s) on fire and "
                 f"{entity.time_near_fire} tick(s) adjacent to fire, "
@@ -43,6 +48,11 @@ def _stop_reason(entity, stats_data: dict) -> dict:
 
     if m is not None and m.ran_out_of_fuel:
         steps_remaining = stats_data["steps_planned"] - stats_data["steps_taken"]
+        failure_detail = (
+            "It did not complete its planned path."
+            if not getattr(entity, "requires_destination", True)
+            else "It did not reach its destination."
+        )
         return {
             "code": "out_of_fuel",
             "label": "Out of Fuel",
@@ -50,7 +60,17 @@ def _stop_reason(entity, stats_data: dict) -> dict:
                 f"Entity exhausted its fuel supply ({m.max_fuel:.1f} units) "
                 f"after {stats_data['steps_taken']} step(s) with approximately "
                 f"{steps_remaining} planned step(s) still remaining. "
-                f"It did not reach its destination."
+                f"{failure_detail}"
+            ),
+        }
+
+    if not getattr(entity, "requires_destination", True):
+        return {
+            "code": "completed_path_no_destination",
+            "label": "Path Complete — No Destination",
+            "detail": (
+                f"Entity completed all {stats_data['steps_planned']} planned step(s). "
+                "No destination objective was assigned."
             ),
         }
 
@@ -134,18 +154,23 @@ def _entity_summary(index: int, entity, stats_data: dict) -> dict:
 def _overall_outcome(entity_summaries: list) -> dict:
     # Reduce individual stop reasons into one mission-level result for the launcher and reports.
     codes = [e["stop_reason"]["code"] for e in entity_summaries]
-    success_count = codes.count("reached_destination")
+    success_count = codes.count("reached_destination") + codes.count(
+        "completed_path_no_destination"
+    )
     total = len(codes)
 
     if success_count == total:
         outcome = "success"
-        detail = "All entities reached their destination."
+        detail = "All entities completed their objective or planned path."
     elif success_count > 0:
         outcome = "partial"
-        detail = f"{success_count} of {total} entities reached the destination."
+        detail = f"{success_count} of {total} entities completed their objective or planned path."
     else:
         outcome = "failure"
-        reasons = set(codes) - {"reached_destination"}
+        reasons = set(codes) - {
+            "reached_destination",
+            "completed_path_no_destination",
+        }
         parts = []
         if "destroyed_by_fire" in reasons:
             parts.append("fire damage")

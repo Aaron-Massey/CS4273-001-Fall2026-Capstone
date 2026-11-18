@@ -263,6 +263,15 @@ class SimStats:
                     zone_label = f"Zone: {m.destination_zone.name} [{zone_status}]"
                     zone_surf = stat_font.render(zone_label, True, zone_color)
                     window.blit(zone_surf, (col3_x, row_y + row_h * 5))
+                elif not entity.requires_destination:
+                    self._draw_stat(
+                        window,
+                        stat_font,
+                        "Objective",
+                        "None",
+                        col3_x,
+                        row_y + row_h * 5,
+                    )
 
                 # Represent remaining fuel as a colored horizontal progress bar.
                 bar_x = col3_x
