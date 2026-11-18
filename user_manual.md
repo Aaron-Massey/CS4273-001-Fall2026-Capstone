@@ -1,0 +1,102 @@
+# SWORD User Manual
+
+SWORD is a grid-based, Pygame simulation for planning unit routes through terrain and fire hazards. Start at the launcher to run a randomized scenario, load or edit a custom mission, or build a map of your own.
+
+## Requirements and Setup
+
+- Windows, macOS, or Linux with Python 3.10 through 3.14
+- [uv](https://docs.astral.sh/uv/) for environment and dependency management
+- A desktop session capable of opening a Pygame window
+
+From the repository root (the folder containing `pyproject.toml`), run:
+
+```powershell
+uv sync
+uv run grid_sim
+```
+
+`uv sync` creates or updates the project environment and installs the application and its dependencies. `uv run grid_sim` opens the launcher. If the environment is already active and the project is installed, `grid_sim` or `python -m grid_sim` can also launch it.
+
+To run the project tests:
+
+```powershell
+uv run pytest test_astar_combined.py
+```
+
+## Launcher
+
+The top tabs provide four entry points:
+
+- **Randomized Sim** creates a new randomly generated map and opens planning.
+- **Custom Missions** lists saved and included mission maps. Click a mission card to preview it, then click **Select Mission** to run it. **E** opens that mission in the editor; **X** deletes its saved JSON file.
+- **Map Editor** opens the map editor. The editor starts with a basic map when no map is already open.
+- **Quit** closes the application.
+
+Click a tab to select it. The Left and Right arrow keys change tabs; Up and Down, or the mouse wheel, scroll the mission list. Press Enter to activate the selected Randomized Sim or Map Editor tab. Press Escape to exit the launcher.
+
+## Planning and Running a Simulation
+
+The simulation board is a 30 by 30 grid. In the **Planning** phase, each movable unit has a colored route and a marked objective. Click a unit to select it, then use the arrow keys to add one grid cell at a time to its route. Routes cannot be planned through blocking walls or barriers or beyond the edge of the board. The information panel shows the selected unit's speed tier, fuel, proximity radius, planned steps, estimated fuel cost, and objective.
+
+| Input | Action |
+| --- | --- |
+| Left-click a unit | Select that unit for route planning |
+| Arrow keys | Add one step to the selected unit's route |
+| Backspace | Undo the last planned step |
+| C | Clear the selected unit's route |
+| Enter | Start execution |
+| Space | Toggle pause |
+| R | Reset the current map and simulation |
+| Escape or B | Return to the previous screen |
+| Click **Back to launcher/editor** | Return to the displayed destination |
+
+While units move, the panel shows fuel, health, fire exposure, and objective progress. Space pauses or resumes execution. If all planned routes finish, units run out of fuel, or units are destroyed, the simulation enters the **Finished** phase and displays a summary. Press Enter to run the same scenario again, or R to reset it. Use the Back button, Escape, or B to leave.
+
+## Map Editor
+
+The editor lets you paint terrain, hazards, units, objectives, and rectangular zones onto the grid. Choose a tool by clicking it in the sidebar or pressing its number. Left-click to paint; right-click erases the cell. You can drag to paint with the selected non-zone tool. For either zone tool, click two opposite corners to define the rectangle.
+
+| Key | Tool | Purpose |
+| --- | --- | --- |
+| 1 | Wall | Place an impassable wall |
+| 2 | Water | Place a water tile |
+| 3 | Forest | Place a forest tile |
+| 4 | Barrier | Place an impassable barrier |
+| 5 | Fire | Place an initial fire tile |
+| 6 | Movable | Place a unit spawn point |
+| 7 | Objective | Mark a specific objective cell |
+| 8 | Start zone | Set the unit starting region |
+| 9 | Dest zone | Set the destination region |
+| 0 | Erase | Remove terrain, fire, unit, or objective from a cell |
+
+Editor actions:
+
+- **Save** or S opens a dialog. Enter a required title and an optional description of up to 50 words, then submit. New missions are saved as JSON under `src/grid_sim/missions/`; saving an existing mission updates its file.
+- **Blank** or N replaces the current map with a fresh default map, including default zones, units, and objectives. This does not prompt before replacing the current unsaved map.
+- **Test** or T starts a simulation using the map as currently edited. Returning from the test brings you back to the editor.
+- **Back to launcher**, Escape, or B leaves the editor.
+
+The included missions, **Pine Ridge Wildfire Response** and **The Ring of Fire**, are available from Custom Missions.
+
+## Terrain, Fire, and Unit Metrics
+
+- **Walls and barriers** block unit movement. A route may still be blocked during execution if another unit occupies its next cell.
+- **Water and forest** are passable terrain. In the current simulation, terrain-specific fuel modifiers and forest concealment are not applied to movement or detection; route cost estimates use the unit's speed tier only.
+- **Fire** spreads to neighboring cells during execution. A unit standing on fire takes direct damage; a unit beside fire takes less damage. Repeated exposure increases damage, and an exposed unit is destroyed when its health reaches zero.
+- **Speed tier and fuel** are assigned to units. The tier determines fuel consumed for each successful movement step; units that cannot pay for a step stop. The planning panel's estimated cost is based on route length and that per-step fuel rate.
+- **Proximity radius** is shown as a circle while units are moving. Units detected within that radius are tracked in the metrics.
+- **Objective cells** are highlighted on the board and assigned to individual units when available. Reaching an assigned objective is reported as mission success.
+
+The randomized scenario generates a new layout when started from the launcher. Resetting or rerunning the current scenario restores its original layout and initial fire positions.
+
+## Results and Saved Data
+
+When a run finishes, the board summary reports planned and completed steps, blocked moves, route efficiency, start/end positions, remaining health, fire damage, speed, fuel use, movement cost, proximity, and objective status. A JSON report is also written automatically to `src/sim_results/` for each completed run. Each report includes the overall outcome and per-unit movement, health, fuel, navigation, and stop-reason details.
+
+Custom mission maps are JSON files in `src/grid_sim/missions/`. Deleting a mission from the launcher removes its saved file.
+
+## Troubleshooting
+
+- **`grid_sim` is not recognized:** Run it through `uv run grid_sim` from the repository root after `uv sync`.
+- **The window does not open:** Run the application in a desktop session with a working display; Pygame cannot show its interface in a headless terminal.
+- **A unit does not reach its objective:** Check that its planned route reaches its highlighted objective cell, is not blocked by terrain or another unit, and is short enough for its available fuel.
