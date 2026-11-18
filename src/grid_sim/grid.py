@@ -296,10 +296,20 @@ class Grid:
 
     def draw(self, window):
         # Draw the grid lines for each row and column.
-        for x in range(0, WINDOW_WIDTH, CELL_SIZE):
-            pygame.draw.line(window, GRID_COLOR, (x, 0), (x, WINDOW_HEIGHT))
-        for y in range(0, WINDOW_HEIGHT, CELL_SIZE):
-            pygame.draw.line(window, GRID_COLOR, (0, y), (WINDOW_WIDTH, y))
+        for x in range(0, MAP_WIDTH, CELL_SIZE):
+            pygame.draw.line(
+                window, 
+                GRID_COLOR, 
+                (x, 0), 
+                (x, MAP_HEIGHT)
+            )
+        for y in range(0, MAP_HEIGHT, CELL_SIZE):
+            pygame.draw.line(
+                window, 
+                GRID_COLOR, 
+                (0, y), 
+                (MAP_WIDTH, y)
+            )
 
         # Draw all active fire tiles as orange squares.
         for fx, fy in self.fire_tiles:
