@@ -109,7 +109,7 @@ class SimStats:
 
             # Entity label
             label = font.render(
-                f"{entity.entity_type.title()} {i + 1}", True, entity.color
+                f"Vehicle {i + 1}: {entity.vehicle_type}", True, entity.color
             )
             window.blit(label, (cx + 16, cy + 8))
 

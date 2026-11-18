@@ -126,7 +126,7 @@ def _entity_summary(index: int, entity, stats_data: dict) -> dict:
     return {
         # Keep movement, health, fuel, and navigation data together for readable result files.
         "entity_id": index + 1,
-        "entity_type": getattr(entity, "entity_type", "movable"),
+        "vehicle_type": entity.vehicle_type,
         "color": list(entity.color),
         "stop_reason": reason,
         "movement": {

@@ -1,4 +1,4 @@
-# Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations
+# Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations 
 
 ## Project Description
 
@@ -38,6 +38,7 @@ The sim runs in three phases: Planning, Movement, and Finished.
 **Entity Metrics**
 
 Each entity has randomized attributes assigned at spawn:
+- Rescue vehicle type (ambulance, fire engine, brush truck, tanker, or search and rescue truck)
 - Speed tier (slow / medium / fast) — controls fuel burn rate per step
 - Fuel tank — limits total movement distance
 - Proximity radius — detection range for nearby entities (visualized as a translucent circle during movement)
@@ -110,3 +111,29 @@ Tests cover: straight-line pathfinding, obstacle avoidance, unreachable goal han
 2. Develop collaborative multi-agent strategies
 3. Expand mission scenarios (search and rescue, disaster response)
 4. Add dynamic terrain modifiers (weather, fire zones) to the movement cost model
+5. Implement json database in order to allow for autonomous COAs
+6. Improve readability by adding a user manual 
+
+## Timeline
+
+### Sprint 1 - Debugging/Workflow:
+
+Focusing on locating bugs and organizing a constructive workflow for us to effectively work on our codebase
+
+### Sprint 2 - Expanding Map and Game Balance
+
+Focusing on expanding the grid simulation and balancing the different vehicles/properties of the game
+
+### Sprint 3 - Helicopter and its features
+
+Add a helicopter entity and add its features into the simulation
+
+
+## Contributors
+
+Joshua Robinson - Product Owner
+Kade DuBois - Sprint Master 1
+Terriauna James - Sprint Master 2
+Emily Peterson - Sprint Master 3
+Aaron Massey - Quality Assurance
+Bryan McLaughlin - Client/Mentor

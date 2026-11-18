@@ -4,6 +4,15 @@ import pygame
 from .config import CELL_SIZE, GRID_WIDTH, GRID_HEIGHT
 
 
+RESCUE_VEHICLE_TYPES = (
+    "Ambulance",
+    "Fire Engine",
+    "Brush Truck",
+    "Tanker",
+    "Search and Rescue Truck",
+)
+
+
 class Entity:
     """Base class for any object placed on the simulation grid."""
 
@@ -80,6 +89,7 @@ class Movable(Entity):
 
     def __init__(self, color, x_pos, y_pos):
         super().__init__(color, x_pos, y_pos, blocking=True)
+        self.vehicle_type = random.choice(RESCUE_VEHICLE_TYPES)
         self.selected = False
 
         # Save the entity's original starting position for simulation resets.
