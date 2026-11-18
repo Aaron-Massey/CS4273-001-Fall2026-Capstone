@@ -170,21 +170,24 @@ class SimulationRenderer:
             "Use the Back button below to return.",
         ]
 
-        for movable in simulation.movables:
+        for index, movable in enumerate(simulation.movables, start=1):
             metrics = getattr(movable, "metrics", None)
-            if movable.selected and metrics is not None:
+            if movable.selected:
                 lines.append("")
-                lines.append(f"Speed: {metrics.speed_tier.upper()}")
-                lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
-                lines.append(f"Proximity: {metrics.proximity_radius} cells")
-                planned_len = len(movable.planned_cells)
-                tier = metrics.get_speed_tier()
-                est_cost = tier.fuel_per_step * planned_len
-                lines.append(f"Planned steps: {planned_len}")
-                lines.append(f"Est. fuel cost: {est_cost:.1f}")
-                if metrics.objective_cell is not None:
-                    ox, oy = metrics.objective_cell
-                    lines.append(f"Assigned objective: ({ox}, {oy})")
+                lines.append(f"Vehicle {index}")
+                lines.append(f"Type: {movable.vehicle_type}")
+                if metrics is not None:
+                    lines.append(f"Speed: {metrics.speed_tier.upper()}")
+                    lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
+                    lines.append(f"Proximity: {metrics.proximity_radius} cells")
+                    planned_len = len(movable.planned_cells)
+                    tier = metrics.get_speed_tier()
+                    est_cost = tier.fuel_per_step * planned_len
+                    lines.append(f"Planned steps: {planned_len}")
+                    lines.append(f"Est. fuel cost: {est_cost:.1f}")
+                    if metrics.objective_cell is not None:
+                        ox, oy = metrics.objective_cell
+                        lines.append(f"Assigned objective: ({ox}, {oy})")
 
         self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
 
@@ -205,7 +208,8 @@ class SimulationRenderer:
 
             objective_status = "reached" if metrics.reached_destination else "en route"
             lines.append("")
-            lines.append(f"Entity {index}")
+            lines.append(f"Vehicle {index}")
+            lines.append(f"Type: {movable.vehicle_type}")
             lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
             lines.append(f"Move cost: {metrics.total_movement_cost:.1f}")
             lines.append(f"Objective: {objective_status}")
