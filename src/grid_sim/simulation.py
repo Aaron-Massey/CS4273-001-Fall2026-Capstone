@@ -13,7 +13,7 @@ from .map_data import MapData, MovableSpawnData, ZoneData
 from .map_runtime import build_runtime_world
 from .metrics import Zone, random_entity_metrics
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
-from .sim_export import export_sim_results
+from .sim_export import export_sim_setup
 from .stats import SimStats
 from .config import GRID_WIDTH, GRID_HEIGHT
 
@@ -54,13 +54,26 @@ class SimulationManager:
         self.requested_action: Optional[str] = None
         self.back_target = "launcher"
         self.editor_map_data: Optional[MapData] = None
-        self._last_export_path: Optional[str] = None
+        self._setup_export_error: Optional[str] = None
+        self.setup_exported = False
+        self._last_setup_export_path: Optional[str] = None
 
         # Custom maps are rebuilt from saved data; otherwise generate a new procedural world.
         if map_data is None:
             self._build_random_world()
         else:
             self.load_map(map_data)
+
+    def export_initial_setup(self):
+        # Require a successful setup snapshot before route planning or movement.
+        try:
+            self._last_setup_export_path = export_sim_setup(self)
+            self.setup_exported = True
+            self._setup_export_error = None
+        except OSError as exc:
+            self._last_setup_export_path = None
+            self.setup_exported = False
+            self._setup_export_error = f"Could not save initial setup: {exc}"
 
     def _build_random_world(self):
         # Generate terrain, entities, objectives, and initial fire for a new random mission.
@@ -298,8 +311,14 @@ class SimulationManager:
         self._simulation_accumulator_ms = 0.0
         self._last_fire_spread_time_ms = 0
         self._build_random_world()
+        self.setup_exported = False
+        self._last_setup_export_path = None
+        self.export_initial_setup()
 
     def start(self):
+        if not self.setup_exported:
+            return
+
         # Begin movement with fresh timing, restored fire, and committed entity plans.
         self.phase = PHASE_MOVING
         self.paused = False
@@ -371,11 +390,9 @@ class SimulationManager:
                 self._update_proximity(movable)
 
         if all(self._entity_finished(m) for m in self.movables):
-            # Export results once every entity reaches a terminal state.
             self.stats.finalize()
             self.phase = PHASE_FINISHED
             self.paused = True
-            self._last_export_path = export_sim_results(self)
 
     def _update_proximity(self, movable: Movable):
         # Record each other entity detected within the moving entity's awareness radius once.

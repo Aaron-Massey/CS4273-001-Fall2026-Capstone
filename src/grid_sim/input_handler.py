@@ -47,16 +47,31 @@ class InputHandler:
             self.simulation.reset()
             return
 
+        if (
+            key == pygame.K_j
+            and self.simulation.phase == PHASE_PLANNING
+            and not self.simulation.setup_exported
+        ):
+            self.simulation.export_initial_setup()
+            return
+
         # Enter begins the simulation when planning or finished state is active.
         if key == pygame.K_RETURN:
-            if self.simulation.phase == PHASE_PLANNING:
+            if (
+                self.simulation.phase == PHASE_PLANNING
+                and self.simulation.setup_exported
+            ):
                 self.simulation.start()
             elif self.simulation.phase == PHASE_FINISHED:
                 self.simulation.rerun()
             return
 
         # Ignore movement keys while the simulation is not in planning mode or is paused.
-        if self.simulation.phase != PHASE_PLANNING or self.simulation.paused:
+        if (
+            self.simulation.phase != PHASE_PLANNING
+            or self.simulation.paused
+            or not self.simulation.setup_exported
+        ):
             return
 
         # Backspace removes the last planned step.
@@ -89,5 +104,9 @@ class InputHandler:
                 return
 
         # In planning mode, a left click selects or interacts with an entity.
-        if self.simulation.phase == PHASE_PLANNING and not self.simulation.paused:
+        if (
+            self.simulation.phase == PHASE_PLANNING
+            and not self.simulation.paused
+            and self.simulation.setup_exported
+        ):
             self.simulation.handle_click(mouse_pos)
