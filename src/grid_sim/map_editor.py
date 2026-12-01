@@ -27,7 +27,7 @@ from .config import (
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
-from .entities import Movable, Wall
+from .entities import Helicopter, Movable, Wall
 from .map_data import MapData, MovableSpawnData, ZoneData, blank_map
 from .map_runtime import build_runtime_world
 from .map_storage import load_or_create_default_map, save_custom_mission
@@ -41,6 +41,7 @@ TOOL_FOREST = "forest"
 TOOL_BARRIER = "barrier"
 TOOL_FIRE = "fire"
 TOOL_MOVABLE = "movable"
+TOOL_HELICOPTER = "helicopter"
 TOOL_OBJECTIVE = "objective"
 TOOL_START_ZONE = "start_zone"
 TOOL_DEST_ZONE = "dest_zone"
@@ -57,12 +58,11 @@ TOOLS = [
     (pygame.K_8, TOOL_START_ZONE, "Start zone"),
     (pygame.K_9, TOOL_DEST_ZONE, "Dest zone"),
     (pygame.K_0, TOOL_ERASE, "Erase"),
+    (pygame.K_h, TOOL_HELICOPTER, "Helicopter"),
 ]
 TOOL_KEYS = {key: tool for key, tool, _ in TOOLS}
 TOOL_LABELS = {tool: label for _, tool, label in TOOLS}
-TOOL_SHORTCUTS = {
-    tool: str((index + 1) % 10) for index, (_, tool, _) in enumerate(TOOLS)
-}
+TOOL_SHORTCUTS = {tool: pygame.key.name(key).upper() for key, tool, _ in TOOLS}
 
 TOOL_BG = (31, 37, 45)
 TOOL_ACTIVE = (72, 94, 120)
@@ -354,11 +354,23 @@ class MapEditor:
         elif self.current_tool == TOOL_OBJECTIVE:
             if cell not in self.map_data.objective_cells:
                 self.map_data.objective_cells.append(cell)
-        elif self.current_tool == TOOL_MOVABLE:
+        elif self.current_tool in (TOOL_MOVABLE, TOOL_HELICOPTER):
             self.map_data.movables = [
                 m for m in self.map_data.movables if (m.x, m.y) != cell
             ]
-            self.map_data.movables.append(MovableSpawnData(cell[0], cell[1]))
+            movable_type = (
+                Helicopter.entity_type
+                if self.current_tool == TOOL_HELICOPTER
+                else Movable.entity_type
+            )
+            color = (
+                (0, 170, 100)
+                if movable_type == Helicopter.entity_type
+                else (0, 0, 255)
+            )
+            self.map_data.movables.append(
+                MovableSpawnData(cell[0], cell[1], color, movable_type)
+            )
 
         self._dedupe_layers()
 
@@ -600,6 +612,8 @@ class MapEditor:
             Barrier(0, 0).draw(surface)
         elif tool == TOOL_MOVABLE:
             Movable((0, 0, 255), 0, 0).draw(surface)
+        elif tool == TOOL_HELICOPTER:
+            Helicopter((0, 170, 100), 0, 0).draw(surface)
         elif tool == TOOL_FIRE:
             pygame.draw.rect(surface, (255, 100, 0), (0, 0, CELL_SIZE, CELL_SIZE))
         elif tool == TOOL_OBJECTIVE:

@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 import pygame
 
-from .config import BACK_BUTTON_RECT, GRID_HEIGHT, GRID_WIDTH
-from .entities import Movable
+from .config import BACK_BUTTON_RECT
+from .entities import Helicopter, Movable
 from .generation import generate_walls
 from .grid import Grid
 from .map_data import MapData, MovableSpawnData, ZoneData
@@ -14,6 +14,8 @@ from .metrics import Zone, random_entity_metrics
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 from .sim_export import export_sim_results
 from .stats import SimStats
+from .config import GRID_WIDTH, GRID_HEIGHT
+from .camera import Camera
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,7 @@ class SimulationManager:
         self.grid = Grid()
         self.stats = SimStats()
         self.timing = SimulationTiming()
+        self.camera = Camera()
 
         self.phase = PHASE_PLANNING
         self.paused = False
@@ -128,7 +131,10 @@ class SimulationManager:
 
         # Save each movable's original spawn location rather than its final position.
         movables = [
-            MovableSpawnData(m.start_x, m.start_y, m.color) for m in self.movables
+            MovableSpawnData(
+                m.start_x, m.start_y, m.color, getattr(m, "entity_type", "movable")
+            )
+            for m in self.movables
         ]
         start_zone = ZoneData(
             self.start_zone.name,
@@ -160,10 +166,10 @@ class SimulationManager:
         )
 
     def _spawn_movables(self, count: int = 2):
-        # Place entities in distinct, unblocked cells inside the start zone.
+        # Place the regular units and one helicopter in distinct start-zone cells.
         occupied = set()
 
-        for _ in range(count):
+        for index in range(count + 1):
             sx, sy = self.start_zone.random_point()
             while (sx, sy) in occupied or self.grid.is_blocked(sx, sy):
                 sx, sy = self.start_zone.random_point()
@@ -179,7 +185,10 @@ class SimulationManager:
 
                 break
 
-            movable = Movable((0, 0, 255), sx, sy)
+            if index == count:
+                movable = Helicopter((0, 170, 100), sx, sy)
+            else:
+                movable = Movable((0, 0, 255), sx, sy)
             self.movables.append(movable)
             self.grid.add_entity(movable)
             occupied.add((sx, sy))
@@ -229,7 +238,11 @@ class SimulationManager:
                 movable.metrics = random_entity_metrics()
 
             movable.metrics.destination_zone = self.dest_zone
-            movable.metrics.objective_cell = available.pop() if available else None
+            if movable.requires_destination:
+                movable.metrics.objective_cell = available.pop() if available else None
+            else:
+                movable.metrics.destination_zone = None
+                movable.metrics.objective_cell = None
             movable.metrics.reached_destination = False
             movable.metrics.detected_entities.clear()
             movable.metrics.ran_out_of_fuel = False
@@ -237,6 +250,7 @@ class SimulationManager:
     def restore_initial_fire(self):
         # Reset fire to the snapshot captured when the current world was created.
         self.grid.fire_tiles.clear()
+        self.grid.fireproof_tiles.clear()
         for x, y in self.initial_fire_positions:
             self.grid.add_fire(x, y)
 
@@ -341,6 +355,11 @@ class SimulationManager:
         for movable in self.movables:
             has_metrics = hasattr(movable, "metrics") and movable.metrics is not None
 
+            if isinstance(movable, Helicopter) and movable.is_waiting_for_water:
+                movable.advance_one_step(self.grid)
+                movable.apply_fire_damage(self.grid)
+                continue
+
             if has_metrics and not movable.metrics.has_fuel_for_step():
                 # An entity without enough fuel cannot move but can still take fire damage.
                 if not movable.metrics.ran_out_of_fuel:
@@ -392,6 +411,10 @@ class SimulationManager:
         return [m for m in self.movables if m.selected]
 
     def handle_click(self, mouse_pos):
+        for movable in self.movables:
+            if isinstance(movable, Helicopter) and movable.handle_path_click(mouse_pos):
+                return
+
         # Forward grid clicks to every movable so each can update its selection state.
         for movable in self.movables:
             movable.handle_click(mouse_pos)

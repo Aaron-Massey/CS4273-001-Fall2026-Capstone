@@ -18,6 +18,8 @@ from .config import (
     PANEL_TEXT_COLOR,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
+    MAP_WIDTH,
+    MAP_HEIGHT,
 )
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 
@@ -28,13 +30,14 @@ class SimulationRenderer:
         self.window = window
         self.font = pygame.font.Font(None, 26)
         self.small_font = pygame.font.Font(None, 22)
+        # Create a surface large enough to draw the entire map, including areas outside the window.
+        self.map_surface = pygame.Surface((MAP_WIDTH, MAP_HEIGHT))
 
     def render(self, simulation):
         # Draw the play area first, then layer simulation objects and the information sidebar.
         self.window.fill(PANEL_BG_COLOR)
-        play_surface = self.window.subsurface(
-            pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT)
-        )
+        # Draw the complete map onto an off-screen surface
+        play_surface = self.map_surface
         play_surface.fill(BG_COLOR)
 
         self._assign_vehicle_colors(simulation)
@@ -50,6 +53,18 @@ class SimulationRenderer:
             simulation.stats.draw(
                 play_surface, self.font, getattr(simulation, "_last_export_path", None)
             )
+
+        # Get the cameras current position on the map
+        camera = simulation.camera
+        # Determine which portion of the map should be visible in the window.
+        visible_area = pygame.Rect(
+            camera.x,
+            camera.y,
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT,
+        )
+        # Display only the visible portion of the full map surface
+        self.window.blit(self.map_surface, (0,0), visible_area)
 
         self._draw_sidebar_background()
         self._draw_hud(simulation)
@@ -161,29 +176,33 @@ class SimulationRenderer:
         # Show planning controls and detailed metrics for whichever entities are selected.
         lines = [
             "PHASE: PLANNING",
-            "Click a blue square to select it.",
+            "Click a unit to select it.",
             "Arrow keys: plan path",
+            "Click a helicopter path tile to mark a water drop.",
             "Backspace: undo   C: clear",
             "Enter: start   Space: pause",
             "R: reset   G: regenerate map",
             "Use the Back button below to return.",
         ]
 
-        for movable in simulation.movables:
+        for index, movable in enumerate(simulation.movables, start=1):
             metrics = getattr(movable, "metrics", None)
-            if movable.selected and metrics is not None:
+            if movable.selected:
                 lines.append("")
-                lines.append(f"Speed: {metrics.speed_tier.upper()}")
-                lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
-                lines.append(f"Proximity: {metrics.proximity_radius} cells")
-                planned_len = len(movable.planned_cells)
-                tier = metrics.get_speed_tier()
-                est_cost = tier.fuel_per_step * planned_len
-                lines.append(f"Planned steps: {planned_len}")
-                lines.append(f"Est. fuel cost: {est_cost:.1f}")
-                if metrics.objective_cell is not None:
-                    ox, oy = metrics.objective_cell
-                    lines.append(f"Assigned objective: ({ox}, {oy})")
+                lines.append(f"Vehicle {index}")
+                lines.append(f"Type: {movable.vehicle_type}")
+                if metrics is not None:
+                    lines.append(f"Speed: {metrics.speed_tier.upper()}")
+                    lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
+                    lines.append(f"Proximity: {metrics.proximity_radius} cells")
+                    planned_len = len(movable.planned_cells)
+                    tier = metrics.get_speed_tier()
+                    est_cost = tier.fuel_per_step * planned_len
+                    lines.append(f"Planned steps: {planned_len}")
+                    lines.append(f"Est. fuel cost: {est_cost:.1f}")
+                    if metrics.objective_cell is not None:
+                        ox, oy = metrics.objective_cell
+                        lines.append(f"Assigned objective: ({ox}, {oy})")
 
         self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
 
@@ -202,9 +221,15 @@ class SimulationRenderer:
             if metrics is None:
                 continue
 
-            objective_status = "reached" if metrics.reached_destination else "en route"
+            if not movable.requires_destination:
+                objective_status = "none"
+            else:
+                objective_status = (
+                    "reached" if metrics.reached_destination else "en route"
+                )
             lines.append("")
-            lines.append(f"Entity {index}")
+            lines.append(f"Vehicle {index}")
+            lines.append(f"Type: {movable.vehicle_type}")
             lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
             lines.append(f"Move cost: {metrics.total_movement_cost:.1f}")
             lines.append(f"Objective: {objective_status}")

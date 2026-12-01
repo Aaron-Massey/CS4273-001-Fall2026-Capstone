@@ -1,4 +1,4 @@
-# Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations
+# Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations 
 
 [![Python Quality & Tests](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml/badge.svg)](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml)
 
@@ -20,7 +20,7 @@ A simulation-based research project focused on autonomous and operator-assisted 
 ├── grid_sim/
 │   ├── game.py              # Main simulation loop and phase management
 │   ├── grid.py              # Grid state, entity placement, wall/fire generation and spread
-│   ├── entities.py          # Entity classes: Entity, Wall, Movable; health and fire damage logic
+│   ├── entities.py          # Entity classes: Entity, Wall, Movable, Helicopter; health and fire damage logic
 │   ├── metrics.py           # Fuel model, speed tiers, zone tracking, path cost
 │   ├── stats.py             # Per-entity stat tracking and summary screen
 │   └── config.py            # Grid dimensions, colors, FPS
@@ -40,7 +40,7 @@ The sim runs in three phases: Planning, Movement, and Finished.
 **Entity Metrics**
 
 Each entity has randomized attributes assigned at spawn:
-
+- Rescue vehicle type (ambulance, fire engine, brush truck, tanker, or search and rescue truck)
 - Speed tier (slow / medium / fast) — controls fuel burn rate per step
 - Fuel tank — limits total movement distance
 - Proximity radius — detection range for nearby entities (visualized as a translucent circle during movement)
@@ -52,6 +52,7 @@ Each entity has randomized attributes assigned at spawn:
 - Entities standing on a fire tile take direct damage; entities adjacent to fire take reduced damage
 - Damage scales with consecutive ticks of exposure (up to 2x multiplier)
 - Destroyed entities stop moving and are marked as incomplete in the summary
+- Helicopters can fly through obstacles, are immune to fire damage, and complete routes without a destination objective
 
 **Environment**
 
@@ -112,3 +113,29 @@ Tests cover: straight-line pathfinding, obstacle avoidance, unreachable goal han
 2. Develop collaborative multi-agent strategies
 3. Expand mission scenarios (search and rescue, disaster response)
 4. Add dynamic terrain modifiers (weather, fire zones) to the movement cost model
+5. Implement json database in order to allow for autonomous COAs
+6. Improve readability by adding a user manual 
+
+## Timeline
+
+### Sprint 1 - Debugging/Workflow:
+
+Focusing on locating bugs and organizing a constructive workflow for us to effectively work on our codebase
+
+### Sprint 2 - Expanding Map and Game Balance
+
+Focusing on expanding the grid simulation and balancing the different vehicles/properties of the game
+
+### Sprint 3 - Helicopter and its features
+
+Add a helicopter entity and add its features into the simulation
+
+
+## Contributors
+
+Joshua Robinson - Product Owner
+Kade DuBois - Sprint Master 1
+Terriauna James - Sprint Master 2
+Emily Peterson - Sprint Master 3
+Aaron Massey - Quality Assurance
+Bryan McLaughlin - Client/Mentor

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .entities import Movable, Wall
+from .entities import Helicopter, Movable, Wall
 from .grid import Grid
 from .map_data import MapData
 from .metrics import Zone
@@ -66,7 +66,14 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
     movables: list[Movable] = []
     for movable_data in map_data.movables:
         grid.entities.pop((movable_data.x, movable_data.y), None)
-        movable = Movable(movable_data.color, movable_data.x, movable_data.y)
+        movable_class = (
+            Helicopter
+            if movable_data.entity_type == Helicopter.entity_type
+            else Movable
+        )
+        movable = movable_class(
+            movable_data.color, movable_data.x, movable_data.y
+        )
         movables.append(movable)
         grid.add_entity(movable)
 

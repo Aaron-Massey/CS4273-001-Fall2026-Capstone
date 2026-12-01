@@ -26,6 +26,7 @@ class MovableSpawnData:
     x: int
     y: int
     color: Color = (0, 0, 255)
+    entity_type: str = "movable"
 
 
 @dataclass
