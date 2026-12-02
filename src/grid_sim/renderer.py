@@ -21,7 +21,6 @@ from .config import (
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
-from .display import get_mouse_pos
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 
 
@@ -98,7 +97,7 @@ class SimulationRenderer:
     def _draw_back_button(self, simulation):
         # Highlight the navigation button under the mouse and label its current destination.
         rect = pygame.Rect(BACK_BUTTON_RECT)
-        hover = rect.collidepoint(get_mouse_pos())
+        hover = rect.collidepoint(pygame.mouse.get_pos())
         pygame.draw.rect(
             self.window,
             BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
