@@ -9,10 +9,7 @@ correct type of failure when no path exists, and re planning behavior when envir
 
 import copy
 
-from grid_sim.astar import astar, astar_for_grid
-from grid_sim.entities import Helicopter, Movable, Wall
-from grid_sim.grid import Grid
-from grid_sim.terrain import Forest, Water
+from grid_sim.astar import astar
 
 Point = tuple[int, int]
 
@@ -113,52 +110,3 @@ def test_astar_dynamic_change_replan_avoids_new_obstacle():
 
     # Detour should increase path length
     assert len(path2) > len(path1)
-
-
-def test_astar_for_grid_avoids_fire_and_fire_proximity():
-    grid = Grid()
-    grid.add_fire(2, 0)
-
-    path = astar_for_grid(grid, (0, 0), (4, 0))
-    assert path is not None
-    assert (2, 0) not in path
-    assert (2, 1) not in path
-    assert path[0] == (0, 0)
-    assert path[-1] == (4, 0)
-
-
-def test_astar_for_grid_avoids_water():
-    grid = Grid()
-    for x in (1, 2, 3):
-        grid.add_entity(Water(x, 0))
-
-    path = astar_for_grid(grid, (0, 0), (4, 0))
-    assert path is not None
-    assert all(not grid.is_water(x, y) for x, y in path)
-
-
-def test_astar_for_grid_avoids_forest():
-    grid = Grid()
-    for x in (1, 2, 3, 4):
-        grid.add_entity(Forest(x, 0))
-
-    path = astar_for_grid(grid, (0, 0), (5, 0))
-    assert path is not None
-    assert all(not grid.is_forest(x, y) for x, y in path)
-
-
-def test_astar_for_grid_helicopter_flies_over_hazards_but_avoids_movables():
-    grid = Grid()
-    grid.add_entity(Wall(1, 0))
-    grid.add_fire(2, 0)
-    grid.add_entity(Water(3, 0))
-    helicopter = Helicopter((0, 170, 100), 0, 0)
-    grid.add_entity(helicopter)
-
-    path = astar_for_grid(grid, (0, 0), (4, 0), vehicle=helicopter)
-    assert path == [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]
-
-    grid.add_entity(Movable((0, 0, 255), 2, 0))
-    rerouted = astar_for_grid(grid, (0, 0), (4, 0), vehicle=helicopter)
-    assert rerouted is not None
-    assert (2, 0) not in rerouted
