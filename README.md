@@ -1,5 +1,7 @@
 # Dynamic Pathing, Asset Management, and COA Plans for Multidisciplinary United States Air Force Operations 
 
+[![Python Quality & Tests](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml/badge.svg)](https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone/actions/workflows/python-app.yml)
+
 ## Project Description
 
 A simulation-based research project focused on autonomous and operator-assisted multi-agent path planning in dynamic environments. Initial mission scenarios include search and rescue and disaster response.
@@ -59,16 +61,16 @@ Each entity has randomized attributes assigned at spawn:
 
 **Controls**
 
-| Key | Action |
-|-----|--------|
-| Click | Select an entity |
-| Arrow keys | Add a step to the selected entity's plan |
-| Backspace | Undo last planned step |
-| C | Clear selected entity's plan |
-| Enter | Start simulation (from Planning or Finished) |
-| Space | Pause / resume |
-| R | Reset everything |
-| ESC | Quit (Main.py only) |
+| Key        | Action                                       |
+| ---------- | -------------------------------------------- |
+| Click      | Select an entity                             |
+| Arrow keys | Add a step to the selected entity's plan     |
+| Backspace  | Undo last planned step                       |
+| C          | Clear selected entity's plan                 |
+| Enter      | Start simulation (from Planning or Finished) |
+| Space      | Pause / resume                               |
+| R          | Reset everything                             |
+| ESC        | Quit (Main.py only)                          |
 
 ## Dependencies
 
@@ -104,6 +106,20 @@ pytest test_astar_combined.py
 ```
 
 Tests cover: straight-line pathfinding, obstacle avoidance, unreachable goal handling, and dynamic replanning when new obstacles are introduced mid-run.
+
+## Running Quality Checks
+
+Run `ruff` (lint and format), `mypy`, and `pytest` together with:
+
+```bash
+uv run check
+```
+
+Optional flags:
+
+- `uv run check --fix`: auto-fix `ruff` lint issues and format files
+- `uv run check --fast`: skip `pytest` and run only `ruff` and `mypy`
+- `uv run check -x` (or `--fail-fast`): stop after the first failing check
 
 ## Long-Term Goals
 

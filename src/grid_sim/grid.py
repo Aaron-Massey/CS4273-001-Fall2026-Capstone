@@ -1,8 +1,10 @@
-import pygame
-from .config import *
 import random
+
+import pygame
+
+from .config import *
 from .entities import Wall
-from .terrain import Water, Barrier, Forest
+from .terrain import Barrier, Forest, Water
 
 
 class Grid:
@@ -90,9 +92,8 @@ class Grid:
             nx = x + dx
             ny = y + dy
 
-            if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT:
-                if self.is_fire(nx, ny):
-                    return True
+            if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT and self.is_fire(nx, ny):
+                return True
 
         return False
 
@@ -342,19 +343,9 @@ class Grid:
     def draw(self, window):
         # Draw the grid lines for each row and column.
         for x in range(0, MAP_WIDTH, CELL_SIZE):
-            pygame.draw.line(
-                window, 
-                GRID_COLOR, 
-                (x, 0), 
-                (x, MAP_HEIGHT)
-            )
+            pygame.draw.line(window, GRID_COLOR, (x, 0), (x, MAP_HEIGHT))
         for y in range(0, MAP_HEIGHT, CELL_SIZE):
-            pygame.draw.line(
-                window, 
-                GRID_COLOR, 
-                (0, y), 
-                (MAP_WIDTH, y)
-            )
+            pygame.draw.line(window, GRID_COLOR, (0, y), (MAP_WIDTH, y))
 
         # Draw all active fire tiles as orange squares.
         for fx, fy in self.fire_tiles:

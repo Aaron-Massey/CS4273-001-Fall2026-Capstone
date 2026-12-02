@@ -4,7 +4,6 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Dict, List
 
 from .map_data import MapData, blank_map
 
@@ -91,16 +90,16 @@ def save_custom_mission(
     return target
 
 
-def list_custom_missions() -> List[Dict[str, object]]:
+def list_custom_missions() -> list[dict[str, object]]:
     # Scan the mission folder and return a lightweight list of saved missions for the launcher UI.
     ensure_missions_dir()
-    missions: List[Dict[str, object]] = []
+    missions: list[dict[str, object]] = []
 
     for path in sorted(MISSIONS_DIR.glob("*.json")):
         try:
             with path.open("r", encoding="utf-8") as fh:
                 data = json.load(fh)
-        except Exception:
+        except Exception:  # noqa: BLE001, S112 TODO: Make more specific
             # Skip unreadable mission files instead of crashing the launcher.
             continue
 
