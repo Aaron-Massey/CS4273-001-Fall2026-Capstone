@@ -5,7 +5,6 @@ import pygame
 
 from .config import CELL_SIZE, WINDOW_HEIGHT, WINDOW_WIDTH
 from .phases import PHASE_FINISHED, PHASE_PLANNING
-from .config import WINDOW_WIDTH, WINDOW_HEIGHT
 
 
 class InputHandler:
@@ -49,7 +48,7 @@ class InputHandler:
 
         # Move the camera if a scrolling key is being held down
         if dx != 0 or dy != 0:
-            self.simulation.camera.move(dx,dy)
+            self.simulation.camera.move(dx, dy)
 
     def _handle_keydown(self, key):
         # ESC or B returns to the previous screen or launcher.
