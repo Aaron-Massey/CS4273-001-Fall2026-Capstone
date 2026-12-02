@@ -8,9 +8,9 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
-  "pygame",
   "numpy",
   "perlin_numpy",
+  "pygame-ce>=2.5.8",
 ]
 
 [dependency-groups]
@@ -18,16 +18,21 @@ dev = [
   "pytest",
   "ruff",
   "mypy",
-  "pre-commit",
+  "pre-commit>=4.6.2",
 ]
 
 [project.scripts]
 grid_sim = "grid_sim.__main__:main"
 waypoint_demo = "main:main"
+check = "grid_sim.checks:main"
 
 [build-system]
 requires = ["uv_build>=0.9.0,<0.10.0"]
 build-backend = "uv_build"
 
+[tool.pytest.ini_options]
+pythonpath = ["src"]
 
-
+[[tool.mypy.overrides]]
+module = "perlin_numpy.*"
+ignore_missing_imports = true
