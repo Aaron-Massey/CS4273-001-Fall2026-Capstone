@@ -3,8 +3,8 @@
 # resets, pauses, and leaving the active screen.
 import pygame
 
+from .config import CELL_SIZE, WINDOW_HEIGHT, WINDOW_WIDTH
 from .phases import PHASE_FINISHED, PHASE_PLANNING
-from .config import CELL_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT
 
 
 class InputHandler:
@@ -59,7 +59,7 @@ class InputHandler:
         # Move the camera in the selected direction and stop processing this key
         if camera_movement is not None:
             dx, dy = camera_movement
-            self.simulation.camera.move(dx,dy)
+            self.simulation.camera.move(dx, dy)
             return
 
         # Enter begins the simulation when planning or finished state is active.
@@ -104,15 +104,12 @@ class InputHandler:
                 return
 
         # Only allow vehicle selection inside the visible map
-        if not (
-            0 <= mouse_pos[0] < WINDOW_WIDTH 
-            and 0 <= mouse_pos[1] < WINDOW_HEIGHT
-        ):
+        if not (0 <= mouse_pos[0] < WINDOW_WIDTH and 0 <= mouse_pos[1] < WINDOW_HEIGHT):
             return
 
         # Convert screen coordinates into world coordinates
         camera = self.simulation.camera
-    
+
         world_pos = (
             mouse_pos[0] + camera.x,
             mouse_pos[1] + camera.y,

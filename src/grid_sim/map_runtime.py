@@ -71,9 +71,7 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
             if movable_data.entity_type == Helicopter.entity_type
             else Movable
         )
-        movable = movable_class(
-            movable_data.color, movable_data.x, movable_data.y
-        )
+        movable = movable_class(movable_data.color, movable_data.x, movable_data.y)
         movables.append(movable)
         grid.add_entity(movable)
 

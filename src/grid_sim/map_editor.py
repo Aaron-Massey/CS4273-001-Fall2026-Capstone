@@ -364,9 +364,7 @@ class MapEditor:
                 else Movable.entity_type
             )
             color = (
-                (0, 170, 100)
-                if movable_type == Helicopter.entity_type
-                else (0, 0, 255)
+                (0, 170, 100) if movable_type == Helicopter.entity_type else (0, 0, 255)
             )
             self.map_data.movables.append(
                 MovableSpawnData(cell[0], cell[1], color, movable_type)

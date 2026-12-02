@@ -12,14 +12,14 @@ from .config import (
     BUTTON_TEXT_COLOR,
     CELL_SIZE,
     HUD_PANEL_WIDTH,
+    MAP_HEIGHT,
+    MAP_WIDTH,
     PANEL_ACCENT_COLOR,
     PANEL_BG_COLOR,
     PANEL_DIVIDER_COLOR,
     PANEL_TEXT_COLOR,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
-    MAP_WIDTH,
-    MAP_HEIGHT,
 )
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 
@@ -64,7 +64,7 @@ class SimulationRenderer:
             WINDOW_HEIGHT,
         )
         # Display only the visible portion of the full map surface
-        self.window.blit(self.map_surface, (0,0), visible_area)
+        self.window.blit(self.map_surface, (0, 0), visible_area)
 
         self._draw_sidebar_background()
         self._draw_hud(simulation)

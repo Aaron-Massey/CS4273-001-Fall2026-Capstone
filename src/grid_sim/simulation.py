@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 import pygame
 
-from .config import BACK_BUTTON_RECT
+from .camera import Camera
+from .config import BACK_BUTTON_RECT, GRID_HEIGHT, GRID_WIDTH
 from .entities import Helicopter, Movable
 from .generation import generate_walls
 from .grid import Grid
@@ -14,8 +15,6 @@ from .metrics import Zone, random_entity_metrics
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 from .sim_export import export_sim_results
 from .stats import SimStats
-from .config import GRID_WIDTH, GRID_HEIGHT
-from .camera import Camera
 
 
 @dataclass(frozen=True)
