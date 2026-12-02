@@ -1,6 +1,7 @@
 import pygame
 
 from .config import FPS, WINDOW_HEIGHT, WINDOW_WIDTH
+from .display import ScaledDisplay, get_mouse_pos
 from .map_data import MapData
 from .map_storage import (
     delete_custom_mission,
@@ -135,7 +136,7 @@ def _render_multiline(
 
 
 def _draw_button(window, font, rect, label):
-    hover = rect.collidepoint(pygame.mouse.get_pos())
+    hover = rect.collidepoint(get_mouse_pos())
     pygame.draw.rect(window, BUTTON_HOVER if hover else BUTTON, rect, border_radius=8)
     pygame.draw.rect(window, DIVIDER, rect, 1, border_radius=8)
     surf = font.render(label, True, TEXT)
@@ -143,7 +144,7 @@ def _draw_button(window, font, rect, label):
 
 
 def _draw_icon_button(window, font, rect, label, delete=False):
-    hover = rect.collidepoint(pygame.mouse.get_pos())
+    hover = rect.collidepoint(get_mouse_pos())
     fill = ICON_HOVER if hover else ICON_BG
     border = DELETE_ACCENT if delete else DIVIDER
     pygame.draw.rect(window, fill, rect, border_radius=6)
@@ -205,7 +206,7 @@ def _draw_mission_list(window, body_font, small_font, state: LauncherState):
             )
             card_h = 76 + len(desc_lines) * 16
             card = pygame.Rect(viewport.x, content_y, viewport.width, card_h)
-            hover = card.collidepoint(pygame.mouse.get_pos())
+            hover = card.collidepoint(get_mouse_pos())
             selected = mission["path"] == state.selected_mission_path
             fill = CARD_HOVER if hover or selected else CARD
             pygame.draw.rect(window, fill, card, border_radius=10)
@@ -334,8 +335,8 @@ def _draw_preview_area(window, small_font, state: LauncherState):
 def launch(editor_map: MapData | None = None):
     # Initialize the launcher window and loop until the user picks a next action.
     pygame.init()
-    window = pygame.display.set_mode((TOTAL_W, TOTAL_H))
-    pygame.display.set_caption("SWORD")
+    display = ScaledDisplay((TOTAL_W, TOTAL_H), "SWORD")
+    window = display.canvas
 
     try:
         tab_font = pygame.font.SysFont("monospace", 13)
@@ -360,7 +361,7 @@ def launch(editor_map: MapData | None = None):
 
     while True:
         # Track mouse position and hover state so the active tab can be highlighted.
-        mx, my = pygame.mouse.get_pos()
+        mx, my = get_mouse_pos()
         hovered = min(mx // tab_w, len(TABS) - 1) if my < TAB_H else -1
 
         # Re-render the launcher UI each frame.
@@ -369,7 +370,7 @@ def launch(editor_map: MapData | None = None):
         _draw_panel(window, title_font, body_font, small_font, state)
         _draw_tab_bar(window, tab_font, hovered, state.selected)
 
-        for event in pygame.event.get():
+        for event in display.translate_events(pygame.event.get()):
             if event.type == pygame.QUIT:
                 pygame.quit()
                 return {"action": "quit"}
@@ -473,5 +474,5 @@ def launch(editor_map: MapData | None = None):
                             if action == "quit":
                                 return {"action": "quit"}
 
-        pygame.display.flip()
+        display.present()
         clock.tick(FPS)

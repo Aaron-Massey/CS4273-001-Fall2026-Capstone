@@ -27,6 +27,7 @@ from .config import (
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
+from .display import ScaledDisplay, get_mouse_pos
 from .entities import Helicopter, Movable, Wall
 from .map_data import MapData, MovableSpawnData, ZoneData, blank_map
 from .map_runtime import build_runtime_world
@@ -132,8 +133,10 @@ class MapEditor:
     def run(self) -> MapEditorResult:
         # Initialize the editor window and game loop.
         pygame.init()
-        window = pygame.display.set_mode((APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT))
-        pygame.display.set_caption("SWORD Map Editor")
+        display = ScaledDisplay(
+            (APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT), "SWORD Map Editor"
+        )
+        window = display.canvas
         self.font = pygame.font.Font(None, 24)
         self.small_font = pygame.font.Font(None, 20)
         self.tiny_font = pygame.font.Font(None, 16)
@@ -141,7 +144,7 @@ class MapEditor:
 
         while True:
             # Handle input, then render the current editor state each frame.
-            for event in pygame.event.get():
+            for event in display.translate_events(pygame.event.get()):
                 if event.type == pygame.QUIT:
                     pygame.quit()
                     return MapEditorResult("cancel", self.map_data)
@@ -180,7 +183,7 @@ class MapEditor:
                         self._apply_tool(grid_cell)
 
             self._render(window)
-            pygame.display.flip()
+            display.present()
             clock.tick(FPS)
 
     def _handle_keydown(self, key: int) -> MapEditorResult | None:
@@ -474,7 +477,7 @@ class MapEditor:
         self._draw_status_box(window, panel_x + 12, self._action_buttons_bottom + 14)
 
         rect = pygame.Rect(BACK_BUTTON_RECT)
-        hover = rect.collidepoint(pygame.mouse.get_pos())
+        hover = rect.collidepoint(get_mouse_pos())
         pygame.draw.rect(
             window,
             BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
@@ -501,7 +504,7 @@ class MapEditor:
             self.tool_buttons.append((rect, tool))
 
             active = tool == self.current_tool
-            hover = rect.collidepoint(pygame.mouse.get_pos())
+            hover = rect.collidepoint(get_mouse_pos())
             fill = TOOL_ACTIVE if active else (BUTTON_HOVER_COLOR if hover else TOOL_BG)
             pygame.draw.rect(window, fill, rect, border_radius=8)
             border_color = PANEL_ACCENT_COLOR if active else PANEL_DIVIDER_COLOR
@@ -545,7 +548,7 @@ class MapEditor:
                 ACTION_BUTTON_H,
             )
             self.action_buttons[action] = rect
-            hover = rect.collidepoint(pygame.mouse.get_pos())
+            hover = rect.collidepoint(get_mouse_pos())
             pygame.draw.rect(
                 window,
                 BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
@@ -718,7 +721,7 @@ class MapEditor:
 
 
 def _draw_modal_button(window, font, rect, label):
-    hover = rect.collidepoint(pygame.mouse.get_pos())
+    hover = rect.collidepoint(get_mouse_pos())
     pygame.draw.rect(window, BTN_HOVER if hover else BTN_BG, rect, border_radius=6)
     pygame.draw.rect(window, MODAL_BORDER, rect, 1, border_radius=6)
     surf = font.render(label, True, BTN_TEXT)
