@@ -45,6 +45,10 @@ class SimulationRenderer:
         self._draw_objective_cells(simulation, play_surface)
         simulation.grid.draw(play_surface)
 
+        # 
+        if simulation.phase == PHASE_PLANNING:
+            self._draw_planning_cursor(simulation, play_surface)
+
         # Proximity is only useful while entities are actively moving.
         if simulation.phase == PHASE_MOVING:
             self._draw_proximity_overlays(simulation, play_surface)
@@ -78,6 +82,27 @@ class SimulationRenderer:
             hue = (index * 0.61803398875) % 1.0
             red, green, blue = colorsys.hsv_to_rgb(hue, 0.75, 0.95)
             movable.color = (round(red * 255), round(green * 255), round(blue * 255))
+
+    def _draw_planning_cursor(self, simulation, surface):
+        for movable in simulation.movables:
+            if movable.selected:
+                # Highlight selected vehicle
+                vehicle_rect = pygame.Rect(
+                    movable.x_pos * CELL_SIZE,
+                    movable.y_pos * CELL_SIZE, 
+                    CELL_SIZE,
+                    CELL_SIZE,
+                )
+                pygame.draw.rect(surface, (255, 255, 255), vehicle_rect, 3)
+            # Highlight the current planning position until the route is complete
+            if not movable.is_plan_complete():
+                cursor_rect = pygame.Rect(
+                    movable.plan_cursor_x * CELL_SIZE,
+                    movable.plan_cursor_y * CELL_SIZE,
+                    CELL_SIZE,
+                    CELL_SIZE,
+                )
+                pygame.draw.rect(surface, (255, 255, 255), cursor_rect, 3)
 
     def _draw_sidebar_background(self):
         # Separate the HUD from the grid with a fixed-width panel and header.
