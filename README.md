@@ -16,15 +16,41 @@ A simulation-based research project focused on autonomous and operator-assisted 
 ## Project Structure
 
 ```
-├── Main.py                  # Standalone waypoint-following demo (pygame)
-├── grid_sim/
-│   ├── game.py              # Main simulation loop and phase management
-│   ├── grid.py              # Grid state, entity placement, wall/fire generation and spread
-│   ├── entities.py          # Entity classes: Entity, Wall, Movable, Helicopter; health and fire damage logic
-│   ├── metrics.py           # Fuel model, speed tiers, zone tracking, path cost
-│   ├── stats.py             # Per-entity stat tracking and summary screen
-│   └── config.py            # Grid dimensions, colors, FPS
-└── test_astar_combined.py   # A* unit tests
+├── .github/workflows/       # CI workflows (pytest, ruff, mypy, PR title lint)
+├── src/
+│   ├── main.py              # Standalone waypoint-following demo (pygame)
+│   └── grid_sim/
+│       ├── __init__.py
+│       ├── __main__.py      # Application entry point (launcher, simulation, editor)
+│       ├── astar.py         # A* pathfinding for raw grids and simulation Grid
+│       ├── camera.py        # Viewport camera and panning/zoom controls
+│       ├── checks.py        # Local runner for ruff, mypy, and pytest
+│       ├── config.py        # Grid dimensions, colors, FPS
+│       ├── entities.py      # Entity, Wall, Fire, Movable, Helicopter
+│       ├── game.py          # Main simulation loop and phase management
+│       ├── generation.py    # Procedural map/terrain generation
+│       ├── grid.py          # Grid state, terrain queries, fire spread
+│       ├── input_handler.py # Keyboard and mouse input handling
+│       ├── launcher.py      # Start menu and map selection screen
+│       ├── map_data.py      # Serializable map data models
+│       ├── map_editor.py    # Interactive map editor
+│       ├── map_runtime.py   # Runtime world builder from MapData
+│       ├── map_storage.py   # Map save/load persistence
+│       ├── metrics.py       # Fuel model, speed tiers, zone tracking, path cost
+│       ├── phases.py        # Simulation phase definitions
+│       ├── renderer.py      # Grid, HUD, and summary rendering
+│       ├── sim_export.py    # Simulation result JSON export
+│       ├── simulation.py    # SimulationManager state and turn execution
+│       ├── stats.py         # Per-entity stat tracking and summary screen
+│       ├── terrain.py       # Water, Barrier, Forest terrain types and multipliers
+│       ├── vehicle_profiles.py # Per-vehicle terrain, fire, and proximity penalties
+│       └── missions/        # Saved/built-in mission maps
+├── tests/
+│   ├── test_astar.py        # A* and vehicle penalty unit tests
+│   └── test_helicopter.py   # Helicopter and map editor unit tests
+├── pyproject.toml           # Project metadata, dependencies, and tool config
+├── uv.lock                  # Locked dependency versions
+└── user_manual.md           # User manual
 ```
 
 ## Current Features
@@ -102,7 +128,7 @@ python Main.py
 ## Running Tests
 
 ```bash
-pytest test_astar_combined.py
+uv run pytest -v
 ```
 
 Tests cover: straight-line pathfinding, obstacle avoidance, unreachable goal handling, and dynamic replanning when new obstacles are introduced mid-run.
