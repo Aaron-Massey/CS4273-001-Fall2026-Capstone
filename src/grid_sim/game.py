@@ -22,6 +22,9 @@ def game(simulation=None, return_action="launcher"):
     if simulation is None:
         simulation = SimulationManager()
 
+    # Save the setup before the user can edit routes or start the simulation.
+    simulation.export_initial_setup()
+
     # Remember where the simulation should return after it exits.
     simulation.back_target = return_action
     input_handler = InputHandler(simulation)
@@ -33,6 +36,7 @@ def game(simulation=None, return_action="launcher"):
     # Main loop: handle input, update simulation state, render, and keep frame rate steady.
     while simulation.running:
         input_handler.handle_events(display.translate_events(pygame.event.get()))
+        input_handler.handle_camera_movement()
         simulation.update(pygame.time.get_ticks())
         renderer.render(simulation)
         display.present()

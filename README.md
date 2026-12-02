@@ -8,10 +8,11 @@ A simulation-based research project focused on autonomous and operator-assisted 
 
 ## Technologies Used
 
-- **Python** — primary programming language
-- **Pygame** — grid-based simulation rendering and interaction
-- **Pytest** — unit testing (A* algorithm coverage)
-- **Visual Studio Code** — IDE
+- **Python** - primary programming language
+- **Pygame-ce** - grid-based simulation rendering and interaction
+- **uv** - dependency and environment management
+- **Pytest, Ruff, Mypy** - unit testing, linting/formatting, and static type checking
+- **Visual Studio Code** - IDE
 
 ## Project Structure
 
@@ -100,29 +101,31 @@ Each entity has randomized attributes assigned at spawn:
 
 ## Dependencies
 
-- Python 3.3+
-- [Pygame](https://www.pygame.org/) — `pip install pygame`
-- [Pytest](https://pytest.org/) — `pip install pytest`
+- Python 3.10+
+- [uv](https://docs.astral.sh/uv/) (installs `numpy`, `perlin_numpy`, `pygame-ce`, `pytest`, `ruff`, `mypy`, and `pre-commit` from `pyproject.toml` / `uv.lock`)
 
 ## Setup
 
 ```bash
 # Clone the repository
-git clone https://github.com/Capstone-Group-O/Capstone.git
-cd Capstone
+git clone https://github.com/Aaron-Massey/CS4273-001-Fall2026-Capstone.git
+cd CS4273-001-Fall2026-Capstone
 
-# Install dependencies
-pip install pygame pytest
+# Install runtime dependencies only
+uv sync --no-dev
+
+# Or include dev tools (pytest, ruff, mypy, pre-commit)
+uv sync --dev
 ```
 
 ## Running the Simulation
 
 ```bash
-# Grid simulation
-python -m grid_sim
+# Grid simulation (launcher, simulation, and map editor)
+uv run grid_sim
 
 # Standalone waypoint demo
-python Main.py
+uv run waypoint_demo
 ```
 
 ## Running Tests
@@ -170,12 +173,16 @@ Focusing on expanding the grid simulation and balancing the different vehicles/p
 
 Add a helicopter entity and add its features into the simulation
 
+### Sprint 4 - Pathfinding, JSON Export, and Quality Tooling
+
+Implement A* pathfinding with vehicle penalty profiles, JSON setup/result exports, camera/window improvements, and automated CI/local quality checks
+
 
 ## Contributors
 
-Joshua Robinson - Product Owner
-Kade DuBois - Sprint Master 1
-Terriauna James - Sprint Master 2
-Emily Peterson - Sprint Master 3
-Aaron Massey - Quality Assurance
-Bryan McLaughlin - Client/Mentor
+Joshua Robinson - Product Owner  
+Kade DuBois - Sprint Master 1  
+Terriauna James - Sprint Master 2  
+Emily Peterson - Sprint Master 3  
+Aaron Massey - Quality Assurance / Sprint Master 4  
+Bryan McLaughlin - Client/Mentor  
