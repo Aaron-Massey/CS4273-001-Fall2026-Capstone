@@ -283,6 +283,7 @@ class Movable(Entity):
 
         super().draw(window)
 
+
 class Helicopter(Movable):
     """A manually planned movable that can fly over obstacles and fire."""
 

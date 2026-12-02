@@ -45,7 +45,6 @@ class SimulationRenderer:
         self._draw_objective_cells(simulation, play_surface)
         simulation.grid.draw(play_surface)
 
-        # 
         if simulation.phase == PHASE_PLANNING:
             self._draw_planning_cursor(simulation, play_surface)
 
@@ -89,7 +88,7 @@ class SimulationRenderer:
                 # Highlight selected vehicle
                 vehicle_rect = pygame.Rect(
                     movable.x_pos * CELL_SIZE,
-                    movable.y_pos * CELL_SIZE, 
+                    movable.y_pos * CELL_SIZE,
                     CELL_SIZE,
                     CELL_SIZE,
                 )
