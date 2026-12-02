@@ -50,9 +50,7 @@ class SimulationRenderer:
             self._draw_proximity_overlays(simulation, play_surface)
 
         if simulation.phase == PHASE_FINISHED:
-            simulation.stats.draw(
-                play_surface, self.font, getattr(simulation, "_last_export_path", None)
-            )
+            simulation.stats.draw(play_surface, self.font)
 
         # Get the cameras current position on the map
         camera = simulation.camera
@@ -174,9 +172,23 @@ class SimulationRenderer:
 
     def _draw_planning_hud(self, simulation):
         # Show planning controls and detailed metrics for whichever entities are selected.
+        if not simulation.setup_exported:
+            lines = [
+                "PHASE: SETUP",
+                "Setup JSON export failed.",
+                "Press J to retry the export.",
+                "Use the Back button below to return.",
+            ]
+            export_error = getattr(simulation, "_setup_export_error", None)
+            if export_error:
+                lines.append(f"Save error: {export_error}")
+            self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
+            return
+
         lines = [
             "PHASE: PLANNING",
-            "Click a unit to select it.",
+            "Click a blue square to select it.",
+            "Setup JSON saved to src/sim_results.",
             "Arrow keys: plan path",
             "Click a helicopter path tile to mark a water drop.",
             "Backspace: undo   C: clear",
