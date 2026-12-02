@@ -33,12 +33,23 @@ def _summarize_output(name: str, output: str, returncode: int) -> str:
             if line.startswith(("Success:", "Found ")):
                 return line
     elif name == "Pytest":
+        summary = ""
+        coverage_pct = ""
         for line in reversed(lines):
-            match = re.search(r"=+\s*(.+?)\s*=+$", line)
-            if match and any(
-                word in match.group(1) for word in ("passed", "failed", "error")
-            ):
-                return match.group(1)
+            if not summary:
+                match = re.search(r"=+\s*(.+?)\s*=+$", line)
+                if match and any(
+                    word in match.group(1) for word in ("passed", "failed", "error")
+                ):
+                    summary = match.group(1)
+            if not coverage_pct and line.startswith("TOTAL "):
+                cov_match = re.search(r"(\d+%)$", line)
+                if cov_match:
+                    coverage_pct = cov_match.group(1)
+        if summary and coverage_pct:
+            return f"{summary} (coverage: {coverage_pct})"
+        if summary:
+            return summary
 
     return "passed" if returncode == 0 else f"failed (exit code {returncode})"
 
@@ -95,6 +106,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="Stop after the first failing check.",
     )
+    parser.add_argument(
+        "--html",
+        action="store_true",
+        help="Generate an HTML coverage report in htmlcov/.",
+    )
     args = parser.parse_args(argv)
 
     py = sys.executable
@@ -105,7 +121,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         ruff_format.insert(4, "--check")
 
-    pytest_cmd = [py, "-m", "pytest", "-v"]
+    pytest_cmd = [
+        py,
+        "-m",
+        "pytest",
+        "-v",
+        "--cov=grid_sim",
+        "--cov-report=term-missing",
+    ]
+    if args.html:
+        pytest_cmd.append("--cov-report=html")
     if sys.stdout.isatty() and "NO_COLOR" not in os.environ:
         pytest_cmd.append("--color=yes")
 
@@ -130,6 +155,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     for name, code, summary in results:
         mark = "x" if code == 0 else " "
         print(f"- [{mark}] {name}: {summary}")
+
+    if args.html and not args.fast:
+        print("HTML coverage report: htmlcov/index.html")
 
     failures = [name for name, code, _ in results if code != 0]
     if failures:
