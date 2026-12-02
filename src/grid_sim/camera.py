@@ -1,4 +1,5 @@
-from .config import MAP_WIDTH, MAP_HEIGHT, WINDOW_WIDTH, WINDOW_HEIGHT
+from .config import MAP_HEIGHT, MAP_WIDTH, WINDOW_HEIGHT, WINDOW_WIDTH
+
 
 class Camera:
     # Tracks which portion of the map is currently visible

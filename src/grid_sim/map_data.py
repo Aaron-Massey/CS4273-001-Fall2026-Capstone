@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Dict, List, Optional, Tuple
 
 from .config import GRID_HEIGHT, GRID_WIDTH
 
-
 # A grid coordinate is represented as (x, y).
-Cell = Tuple[int, int]
-Color = Tuple[int, int, int]
+Cell = tuple[int, int]
+Color = tuple[int, int, int]
 
 
 @dataclass
@@ -39,25 +37,25 @@ class MapData:
     height: int = GRID_HEIGHT
 
     # Terrain and hazard sets are tracked as lists of coordinates.
-    walls: List[Cell] = field(default_factory=list)
-    water: List[Cell] = field(default_factory=list)
-    forest: List[Cell] = field(default_factory=list)
-    barriers: List[Cell] = field(default_factory=list)
-    fire: List[Cell] = field(default_factory=list)
-    movables: List[MovableSpawnData] = field(default_factory=list)
+    walls: list[Cell] = field(default_factory=list)
+    water: list[Cell] = field(default_factory=list)
+    forest: list[Cell] = field(default_factory=list)
+    barriers: list[Cell] = field(default_factory=list)
+    fire: list[Cell] = field(default_factory=list)
+    movables: list[MovableSpawnData] = field(default_factory=list)
 
     # Mission-critical zones and objective cells.
-    start_zone: Optional[ZoneData] = None
-    dest_zone: Optional[ZoneData] = None
-    objective_cells: List[Cell] = field(default_factory=list)
-    metadata: Dict[str, str] = field(default_factory=dict)
+    start_zone: ZoneData | None = None
+    dest_zone: ZoneData | None = None
+    objective_cells: list[Cell] = field(default_factory=list)
+    metadata: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         # Convert to a JSON-friendly structure for saving/loading custom missions.
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: dict) -> "MapData":
+    def from_dict(cls, data: dict) -> MapData:
         # Rebuild dataclass objects from dictionary data loaded from disk.
         movables = [MovableSpawnData(**item) for item in data.get("movables", [])]
         start_zone = ZoneData(**data["start_zone"]) if data.get("start_zone") else None
