@@ -16,6 +16,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "pytest",
+  "pytest-cov",
   "ruff",
   "mypy",
   "pre-commit>=4.6.2",
@@ -32,6 +33,25 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["grid_sim"]
+omit = [
+  "src/grid_sim/__main__.py",
+  "src/grid_sim/checks.py",
+  "src/grid_sim/game.py",
+  "src/grid_sim/launcher.py",
+  "src/grid_sim/renderer.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  'if __name__ == "__main__":',
+]
 
 [[tool.mypy.overrides]]
 module = "perlin_numpy.*"
