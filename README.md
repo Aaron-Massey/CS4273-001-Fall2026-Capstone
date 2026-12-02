@@ -107,6 +107,20 @@ pytest test_astar_combined.py
 
 Tests cover: straight-line pathfinding, obstacle avoidance, unreachable goal handling, and dynamic replanning when new obstacles are introduced mid-run.
 
+## Running Quality Checks
+
+Run `ruff` (lint and format), `mypy`, and `pytest` together with:
+
+```bash
+uv run check
+```
+
+Optional flags:
+
+- `uv run check --fix`: auto-fix `ruff` lint issues and format files
+- `uv run check --fast`: skip `pytest` and run only `ruff` and `mypy`
+- `uv run check -x` (or `--fail-fast`): stop after the first failing check
+
 ## Long-Term Goals
 
 1. Integrate autonomous A* path planning into the grid simulation
