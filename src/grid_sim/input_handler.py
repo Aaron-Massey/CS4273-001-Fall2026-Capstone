@@ -4,7 +4,7 @@
 import pygame
 
 from .phases import PHASE_FINISHED, PHASE_PLANNING
-from .config import CELL_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT
+from .config import WINDOW_WIDTH, WINDOW_HEIGHT
 
 
 class InputHandler:
@@ -27,6 +27,29 @@ class InputHandler:
                 # Left click is used for selecting entities and HUD interactions.
                 self._handle_left_click(event.pos)
 
+    def handle_camera_movement(self):
+        # Check which keys are currently being held down
+        keys = pygame.key.get_pressed()
+        # Number of pixels the camera moves per frame
+        speed = 3
+
+        dx = 0
+        dy = 0
+
+        # Determine direction of camera movement (allows diagonal scrolling)
+        if keys[pygame.K_w]:
+            dy -= speed
+        if keys[pygame.K_s]:
+            dy += speed
+        if keys[pygame.K_a]:
+            dx -= speed
+        if keys[pygame.K_d]:
+            dx += speed
+
+        # Move the camera if a scrolling key is being held down
+        if dx != 0 or dy != 0:
+            self.simulation.camera.move(dx,dy)
+
     def _handle_keydown(self, key):
         # ESC or B returns to the previous screen or launcher.
         if key in (pygame.K_ESCAPE, pygame.K_b):
@@ -46,20 +69,6 @@ class InputHandler:
         # R resets the simulation to its original state.
         if key == pygame.K_r:
             self.simulation.reset()
-            return
-
-        # WASD controls camera scrolling
-        camera_movement = {
-            pygame.K_w: (0, -CELL_SIZE),
-            pygame.K_s: (0, CELL_SIZE),
-            pygame.K_a: (-CELL_SIZE, 0),
-            pygame.K_d: (CELL_SIZE, 0),
-        }.get(key)
-
-        # Move the camera in the selected direction and stop processing this key
-        if camera_movement is not None:
-            dx, dy = camera_movement
-            self.simulation.camera.move(dx,dy)
             return
 
         # Enter begins the simulation when planning or finished state is active.

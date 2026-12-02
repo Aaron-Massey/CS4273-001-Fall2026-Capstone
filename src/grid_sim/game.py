@@ -33,6 +33,7 @@ def game(simulation=None, return_action="launcher"):
     # Main loop: handle input, update simulation state, render, and keep frame rate steady.
     while simulation.running:
         input_handler.handle_events(pygame.event.get())
+        input_handler.handle_camera_movement()
         simulation.update(pygame.time.get_ticks())
         renderer.render(simulation)
         pygame.display.flip()
