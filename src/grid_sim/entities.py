@@ -1,8 +1,9 @@
 import random
 
 import pygame
-from .config import CELL_SIZE, GRID_WIDTH, GRID_HEIGHT
 
+from .config import CELL_SIZE, GRID_HEIGHT, GRID_WIDTH
+from .metrics import EntityMetrics
 
 RESCUE_VEHICLE_TYPES = (
     "Ambulance",
@@ -96,6 +97,9 @@ class Movable(Entity):
         self.start_x = x_pos
         self.start_y = y_pos
 
+        # Metrics are populated by the SimulationManager
+        self.metrics: EntityMetrics | None = None
+
         # Planning and movement state are initialized together.
         self._reset_planning_state()
 
@@ -146,7 +150,23 @@ class Movable(Entity):
         self.selected = grid_x == self.x_pos and grid_y == self.y_pos
 
     # -------- Planning --------
+    def is_plan_complete(self):
+        # Only check completion for vehicles that require a destination
+        if not self.requires_destination:
+            return False
+        metrics = getattr(self, "metrics", None)
+        if metrics is None or metrics.objective_cell is None:
+            return False
+        # Check whether the planned route ends at the assigned objective
+        return (
+            self.plan_cursor_x,
+            self.plan_cursor_y,
+        ) == metrics.objective_cell
+
     def plan_step(self, dx, dy, grid):
+        # Prevent additional steps once the planned route reaches its objective
+        if self.is_plan_complete():
+            return False
         # Attempt to extend the planned route by one grid cell.
         new_x = self.plan_cursor_x + dx
         new_y = self.plan_cursor_y + dy
@@ -368,7 +388,9 @@ class Helicopter(Movable):
             (self.x_pos * CELL_SIZE + CELL_SIZE - 3, top_y),
             2,
         )
-        pygame.draw.line(window, marker_color, (center_x, top_y), (center_x, bottom_y), 2)
+        pygame.draw.line(
+            window, marker_color, (center_x, top_y), (center_x, bottom_y), 2
+        )
         pygame.draw.circle(window, marker_color, (center_x, top_y), 2)
 
     def _can_enter_cell(self, x, y, grid):

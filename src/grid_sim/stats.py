@@ -1,6 +1,8 @@
-import pygame
 import math
-from .config import WINDOW_WIDTH, WINDOW_HEIGHT, CELL_SIZE
+
+import pygame
+
+from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 
 
 class SimStats:
@@ -67,7 +69,7 @@ class SimStats:
             else:
                 d["efficiency"] = 0.0
 
-    def draw(self, window, font, export_path: str = None):
+    def draw(self, window, font, export_path: str | None = None):
         """Renders the summary screen overlay."""
         if not self._data:
             return

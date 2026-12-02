@@ -3,8 +3,8 @@
 # resets, pauses, and leaving the active screen.
 import pygame
 
+from .config import CELL_SIZE, WINDOW_HEIGHT, WINDOW_WIDTH
 from .phases import PHASE_FINISHED, PHASE_PLANNING
-from .config import CELL_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT
 
 
 class InputHandler:
@@ -26,6 +26,29 @@ class InputHandler:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 # Left click is used for selecting entities and HUD interactions.
                 self._handle_left_click(event.pos)
+
+    def handle_camera_movement(self):
+        # Check which keys are currently being held down
+        keys = pygame.key.get_pressed()
+        # Number of pixels the camera moves per frame
+        speed = 3
+
+        dx = 0
+        dy = 0
+
+        # Determine direction of camera movement (allows diagonal scrolling)
+        if keys[pygame.K_w]:
+            dy -= speed
+        if keys[pygame.K_s]:
+            dy += speed
+        if keys[pygame.K_a]:
+            dx -= speed
+        if keys[pygame.K_d]:
+            dx += speed
+
+        # Move the camera if a scrolling key is being held down
+        if dx != 0 or dy != 0:
+            self.simulation.camera.move(dx, dy)
 
     def _handle_keydown(self, key):
         # ESC or B returns to the previous screen or launcher.
@@ -59,7 +82,7 @@ class InputHandler:
         # Move the camera in the selected direction and stop processing this key
         if camera_movement is not None:
             dx, dy = camera_movement
-            self.simulation.camera.move(dx,dy)
+            self.simulation.camera.move(dx, dy)
             return
 
         # Enter begins the simulation when planning or finished state is active.
@@ -104,15 +127,12 @@ class InputHandler:
                 return
 
         # Only allow vehicle selection inside the visible map
-        if not (
-            0 <= mouse_pos[0] < WINDOW_WIDTH 
-            and 0 <= mouse_pos[1] < WINDOW_HEIGHT
-        ):
+        if not (0 <= mouse_pos[0] < WINDOW_WIDTH and 0 <= mouse_pos[1] < WINDOW_HEIGHT):
             return
 
         # Convert screen coordinates into world coordinates
         camera = self.simulation.camera
-    
+
         world_pos = (
             mouse_pos[0] + camera.x,
             mouse_pos[1] + camera.y,
