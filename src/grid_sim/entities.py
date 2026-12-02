@@ -1,8 +1,9 @@
 import random
 
 import pygame
-from .config import CELL_SIZE, GRID_WIDTH, GRID_HEIGHT
 
+from .config import CELL_SIZE, GRID_HEIGHT, GRID_WIDTH
+from .metrics import EntityMetrics
 
 RESCUE_VEHICLE_TYPES = (
     "Ambulance",
@@ -83,6 +84,9 @@ class Fire(Entity):
 class Movable(Entity):
     # PATH_DOT_COLOR = (255, 255, 0)  # yellow
     PATH_DOT_INSET = 6  # pixels inset for the dot inside each cell
+    entity_type = "movable"
+    can_pass_through_obstacles = False
+    requires_destination = True
 
     def __init__(self, color, x_pos, y_pos):
         super().__init__(color, x_pos, y_pos, blocking=True)
@@ -92,6 +96,9 @@ class Movable(Entity):
         # Save the entity's original starting position for simulation resets.
         self.start_x = x_pos
         self.start_y = y_pos
+
+        # Metrics are populated by the SimulationManager
+        self.metrics: EntityMetrics | None = None
 
         # Planning and movement state are initialized together.
         self._reset_planning_state()
@@ -118,7 +125,13 @@ class Movable(Entity):
 
     def reset_to_start(self, grid):
         # Move the entity back to its original cell and clear all UI/planning state.
-        grid.move_entity(self, self.start_x, self.start_y, ignore_blocking=True)
+        grid.move_entity(
+            self,
+            self.start_x,
+            self.start_y,
+            ignore_blocking=self.can_pass_through_obstacles,
+            preserve_occupied=self.can_pass_through_obstacles,
+        )
         self.selected = False
         self._reset_planning_state()
 
@@ -142,15 +155,18 @@ class Movable(Entity):
         new_x = self.plan_cursor_x + dx
         new_y = self.plan_cursor_y + dy
 
-        if not (0 <= new_x < GRID_WIDTH and 0 <= new_y < GRID_HEIGHT):
-            return False
-        if grid.is_blocked(new_x, new_y):
+        if not self._can_enter_cell(new_x, new_y, grid):
             return False
 
         self.plan_cursor_x = new_x
         self.plan_cursor_y = new_y
         self.planned_cells.append((new_x, new_y))
         return True
+
+    def _can_enter_cell(self, x, y, grid):
+        if not (0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT):
+            return False
+        return not grid.is_blocked(x, y)
 
     def undo_last_step(self):
         # Remove the most recent planned move and update the cursor to the previous cell.
@@ -187,10 +203,16 @@ class Movable(Entity):
         target_x, target_y = self.planned_cells[self._next_step_idx]
 
         # Safety check in case the plan was invalidated between planning and execution.
-        if grid.is_blocked(target_x, target_y):
+        if not self._can_enter_cell(target_x, target_y, grid):
             return False
 
-        grid.move_entity(self, target_x, target_y)
+        grid.move_entity(
+            self,
+            target_x,
+            target_y,
+            ignore_blocking=self.can_pass_through_obstacles,
+            preserve_occupied=self.can_pass_through_obstacles,
+        )
         self._next_step_idx += 1
         return True
 
@@ -232,19 +254,6 @@ class Movable(Entity):
             self.destroyed = True
             self.selected = False
 
-    # Movement was originally done manually this way through WASD.
-    # Keeping this here in case we ever need something like it in the future.
-    # def move(self, dx, dy, grid):
-    #     new_x = self.x_pos + dx
-    #     new_y = self.y_pos + dy
-    #
-    #     if 0 <= new_x < GRID_WIDTH and 0 <= new_y < GRID_HEIGHT:
-    #         if not grid.is_blocked(new_x, new_y):
-    #             del grid.entities[(self.x_pos, self.y_pos)]
-    #             self.x_pos = new_x
-    #             self.y_pos = new_y
-    #             grid.entities[(self.x_pos, self.y_pos)] = self
-
     def draw(self, window):
         # Draw planned path dots first so the entity appears on top of them.
         for x, y in self.planned_cells:
@@ -263,3 +272,116 @@ class Movable(Entity):
                 self.x_pos * CELL_SIZE, self.y_pos * CELL_SIZE, CELL_SIZE, CELL_SIZE
             )
             pygame.draw.rect(window, (255, 255, 255), rect, 3)
+
+
+class Helicopter(Movable):
+    """A manually planned movable that can fly over obstacles and fire."""
+
+    entity_type = "helicopter"
+    can_pass_through_obstacles = True
+    requires_destination = False
+
+    def __init__(self, color, x_pos, y_pos):
+        self.drop_points = set()
+        super().__init__(color, x_pos, y_pos)
+        self.has_water = False
+        self._water_pickup_pending = False
+
+    def _reset_planning_state(self):
+        super()._reset_planning_state()
+        self.drop_points.clear()
+
+    @property
+    def is_waiting_for_water(self):
+        return self._water_pickup_pending
+
+    def handle_path_click(self, mouse_pos):
+        cell = (mouse_pos[0] // CELL_SIZE, mouse_pos[1] // CELL_SIZE)
+        if cell not in self.planned_cells:
+            return False
+
+        if cell in self.drop_points:
+            self.drop_points.remove(cell)
+        else:
+            self.drop_points.add(cell)
+        return True
+
+    def undo_last_step(self):
+        if not self.planned_cells:
+            return False
+
+        removed_cell = self.planned_cells[-1]
+        undone = super().undo_last_step()
+        if undone and removed_cell not in self.planned_cells:
+            self.drop_points.discard(removed_cell)
+        return undone
+
+    def start_movement(self):
+        super().start_movement()
+        self.has_water = False
+        self._water_pickup_pending = False
+
+    def reset_to_start(self, grid):
+        super().reset_to_start(grid)
+        self.has_water = False
+        self._water_pickup_pending = False
+
+    def is_done(self):
+        return super().is_done() and not self._water_pickup_pending
+
+    def advance_one_step(self, grid):
+        if self._water_pickup_pending:
+            self._water_pickup_pending = False
+            self.has_water = True
+            return False
+
+        moved = super().advance_one_step(grid)
+        if moved:
+            self.drop_water(grid)
+            if not self.has_water and grid.is_water(self.x_pos, self.y_pos):
+                self._water_pickup_pending = True
+        return moved
+
+    def drop_water(self, grid):
+        cell = (self.x_pos, self.y_pos)
+        if not self.has_water or cell not in self.drop_points:
+            return False
+
+        grid.extinguish_fire_area(*cell)
+        self.has_water = False
+        return True
+
+    def draw(self, window):
+        super().draw(window)
+        for x, y in self.drop_points:
+            center = (
+                x * CELL_SIZE + CELL_SIZE // 2,
+                y * CELL_SIZE + CELL_SIZE // 2,
+            )
+            pygame.draw.circle(window, (255, 230, 70), center, CELL_SIZE // 3, 2)
+            pygame.draw.circle(window, (255, 230, 70), center, 3)
+
+        center_x = self.x_pos * CELL_SIZE + CELL_SIZE // 2
+        top_y = self.y_pos * CELL_SIZE + max(2, CELL_SIZE // 5)
+        bottom_y = self.y_pos * CELL_SIZE + CELL_SIZE - max(2, CELL_SIZE // 5)
+        marker_color = (245, 245, 245)
+        pygame.draw.line(
+            window,
+            marker_color,
+            (self.x_pos * CELL_SIZE + 3, top_y),
+            (self.x_pos * CELL_SIZE + CELL_SIZE - 3, top_y),
+            2,
+        )
+        pygame.draw.line(
+            window, marker_color, (center_x, top_y), (center_x, bottom_y), 2
+        )
+        pygame.draw.circle(window, marker_color, (center_x, top_y), 2)
+
+    def _can_enter_cell(self, x, y, grid):
+        if not (0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT):
+            return False
+        occupant = grid.entities.get((x, y))
+        return occupant is None or occupant is self or not isinstance(occupant, Movable)
+
+    def apply_fire_damage(self, grid):
+        return

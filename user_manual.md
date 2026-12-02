@@ -71,6 +71,7 @@ The editor lets you paint terrain, hazards, units, objectives, and rectangular z
 | 8 | Start zone | Set the unit starting region |
 | 9 | Dest zone | Set the destination region |
 | 0 | Erase | Remove terrain, fire, unit, or objective from a cell |
+| H | Helicopter | Place a helicopter spawn point |
 
 Editor actions:
 
@@ -86,6 +87,7 @@ The included missions, **Pine Ridge Wildfire Response** and **The Ring of Fire**
 - **Walls and barriers** block unit movement. A route may still be blocked during execution if another unit occupies its next cell.
 - **Water and forest** are passable terrain. In the current simulation, terrain-specific fuel modifiers and forest concealment are not applied to movement or detection; route cost estimates use the unit's speed tier only.
 - **Fire** spreads to neighboring cells during execution. A unit standing on fire takes direct damage; a unit beside fire takes less damage. Repeated exposure increases damage, and an exposed unit is destroyed when its health reaches zero.
+- **Helicopters** can be manually routed through walls, barriers, and other blocking terrain without removing that terrain. They are immune to fire damage and have no destination objective; completing their planned route counts as a completed path. They otherwise use the regular fuel and movement controls.
 - **Speed tier and fuel** are assigned to units. The tier determines fuel consumed for each successful movement step; units that cannot pay for a step stop. The planning panel's estimated cost is based on route length and that per-step fuel rate.
 - **Proximity radius** is shown as a circle while units are moving. Units detected within that radius are tracked in the metrics.
 - **Objective cells** are highlighted on the board and assigned to individual units when available. Reaching an assigned objective is reported as mission success.

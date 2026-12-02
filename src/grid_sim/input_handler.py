@@ -3,6 +3,7 @@
 # resets, pauses, and leaving the active screen.
 import pygame
 
+from .config import CELL_SIZE, WINDOW_HEIGHT, WINDOW_WIDTH
 from .phases import PHASE_FINISHED, PHASE_PLANNING
 
 
@@ -53,6 +54,18 @@ class InputHandler:
             and not self.simulation.setup_exported
         ):
             self.simulation.export_initial_setup()
+        # WASD controls camera scrolling
+        camera_movement = {
+            pygame.K_w: (0, -CELL_SIZE),
+            pygame.K_s: (0, CELL_SIZE),
+            pygame.K_a: (-CELL_SIZE, 0),
+            pygame.K_d: (CELL_SIZE, 0),
+        }.get(key)
+
+        # Move the camera in the selected direction and stop processing this key
+        if camera_movement is not None:
+            dx, dy = camera_movement
+            self.simulation.camera.move(dx, dy)
             return
 
         # Enter begins the simulation when planning or finished state is active.
@@ -103,6 +116,17 @@ class InputHandler:
             if panel_result:
                 return
 
+        # Only allow vehicle selection inside the visible map
+        if not (0 <= mouse_pos[0] < WINDOW_WIDTH and 0 <= mouse_pos[1] < WINDOW_HEIGHT):
+            return
+
+        # Convert screen coordinates into world coordinates
+        camera = self.simulation.camera
+
+        world_pos = (
+            mouse_pos[0] + camera.x,
+            mouse_pos[1] + camera.y,
+        )
         # In planning mode, a left click selects or interacts with an entity.
         if (
             self.simulation.phase == PHASE_PLANNING

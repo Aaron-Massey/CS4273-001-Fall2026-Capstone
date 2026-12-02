@@ -8,12 +8,10 @@ correct type of failure when no path exists, and re planning behavior when envir
 """
 
 import copy
-from typing import List, Tuple
 
-import pytest
-from astar import astar
+from grid_sim.astar import astar
 
-Point = Tuple[int, int]
+Point = tuple[int, int]
 
 
 def is_adjacent(a: Point, b: Point) -> bool:
@@ -22,7 +20,7 @@ def is_adjacent(a: Point, b: Point) -> bool:
 
 
 def assert_valid_path(
-    grid: List[List[int]], start: Point, goal: Point, path: List[Point]
+    grid: list[list[int]], start: Point, goal: Point, path: list[Point]
 ):
     # Helper function to validate a returned path. Makes sure path starts at start and ends at goal,
     # all points are in bounds, no blocked cells are used, and all moves are adjacent

@@ -12,10 +12,11 @@ from .config import (
     BUTTON_TEXT_COLOR,
     CELL_SIZE,
     HUD_PANEL_WIDTH,
+    MAP_HEIGHT,
+    MAP_WIDTH,
     PANEL_ACCENT_COLOR,
     PANEL_BG_COLOR,
     PANEL_DIVIDER_COLOR,
-    PANEL_MUTED_TEXT_COLOR,
     PANEL_TEXT_COLOR,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
@@ -29,13 +30,14 @@ class SimulationRenderer:
         self.window = window
         self.font = pygame.font.Font(None, 26)
         self.small_font = pygame.font.Font(None, 22)
+        # Create a surface large enough to draw the entire map, including areas outside the window.
+        self.map_surface = pygame.Surface((MAP_WIDTH, MAP_HEIGHT))
 
     def render(self, simulation):
         # Draw the play area first, then layer simulation objects and the information sidebar.
         self.window.fill(PANEL_BG_COLOR)
-        play_surface = self.window.subsurface(
-            pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT)
-        )
+        # Draw the complete map onto an off-screen surface
+        play_surface = self.map_surface
         play_surface.fill(BG_COLOR)
 
         self._assign_vehicle_colors(simulation)
@@ -49,6 +51,18 @@ class SimulationRenderer:
 
         if simulation.phase == PHASE_FINISHED:
             simulation.stats.draw(play_surface, self.font)
+
+        # Get the cameras current position on the map
+        camera = simulation.camera
+        # Determine which portion of the map should be visible in the window.
+        visible_area = pygame.Rect(
+            camera.x,
+            camera.y,
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT,
+        )
+        # Display only the visible portion of the full map surface
+        self.window.blit(self.map_surface, (0, 0), visible_area)
 
         self._draw_sidebar_background()
         self._draw_hud(simulation)
@@ -176,6 +190,7 @@ class SimulationRenderer:
             "Click a blue square to select it.",
             "Setup JSON saved to src/sim_results.",
             "Arrow keys: plan path",
+            "Click a helicopter path tile to mark a water drop.",
             "Backspace: undo   C: clear",
             "Enter: start   Space: pause",
             "R: reset   G: regenerate map",
@@ -218,7 +233,12 @@ class SimulationRenderer:
             if metrics is None:
                 continue
 
-            objective_status = "reached" if metrics.reached_destination else "en route"
+            if not movable.requires_destination:
+                objective_status = "none"
+            else:
+                objective_status = (
+                    "reached" if metrics.reached_destination else "en route"
+                )
             lines.append("")
             lines.append(f"Vehicle {index}")
             lines.append(f"Type: {movable.vehicle_type}")

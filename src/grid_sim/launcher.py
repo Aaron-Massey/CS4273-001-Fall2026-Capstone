@@ -1,5 +1,4 @@
 import pygame
-from typing import Optional
 
 from .config import FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .map_data import MapData
@@ -73,7 +72,7 @@ def _get_preview_for_map(state: LauncherState, map_data: MapData, cache_key: str
         try:
             sim = SimulationManager(map_data)
             state.preview_cache[cache_key] = _make_preview_surface(sim)
-        except Exception:
+        except Exception:  # noqa: BLE001 TODO: Make this more specific
             return None
     return state.preview_cache[cache_key]
 
@@ -272,8 +271,7 @@ def _draw_panel(window, title_font, body_font, small_font, state: LauncherState)
         lines = [
             "Launch the randomized simulation.",
             "",
-            "This simulator was built to put operators in scenarios where terrain and hazards"
-            " are randomized for each run.",
+            "This simulator was built to put operators in scenarios where terrain and hazards are randomized for each run.",
         ]
         _render_multiline(
             window, body_font, lines, 16, TAB_H + 68, max_width=panel_text_width
@@ -333,7 +331,7 @@ def _draw_preview_area(window, small_font, state: LauncherState):
         window.blit(msg, msg.get_rect(center=preview_rect.center))
 
 
-def launch(editor_map: Optional[MapData] = None):
+def launch(editor_map: MapData | None = None):
     # Initialize the launcher window and loop until the user picks a next action.
     pygame.init()
     window = pygame.display.set_mode((TOTAL_W, TOTAL_H))
@@ -344,7 +342,7 @@ def launch(editor_map: Optional[MapData] = None):
         title_font = pygame.font.SysFont("monospace", 24, bold=True)
         body_font = pygame.font.SysFont("monospace", 15)
         small_font = pygame.font.SysFont("monospace", 12)
-    except Exception:
+    except Exception:  # noqa: BLE001 TODO: Make this more specific
         tab_font = pygame.font.Font(None, 18)
         title_font = pygame.font.Font(None, 32)
         body_font = pygame.font.Font(None, 22)

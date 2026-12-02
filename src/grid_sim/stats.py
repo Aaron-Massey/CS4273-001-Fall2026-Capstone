@@ -1,6 +1,8 @@
-import pygame
 import math
-from .config import WINDOW_WIDTH, WINDOW_HEIGHT, CELL_SIZE
+
+import pygame
+
+from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 
 
 class SimStats:
@@ -67,7 +69,7 @@ class SimStats:
             else:
                 d["efficiency"] = 0.0
 
-    def draw(self, window, font):
+    def draw(self, window, font, export_path: str | None = None):
         """Renders the summary screen overlay."""
         if not self._data:
             return
@@ -263,6 +265,15 @@ class SimStats:
                     zone_label = f"Zone: {m.destination_zone.name} [{zone_status}]"
                     zone_surf = stat_font.render(zone_label, True, zone_color)
                     window.blit(zone_surf, (col3_x, row_y + row_h * 5))
+                elif not entity.requires_destination:
+                    self._draw_stat(
+                        window,
+                        stat_font,
+                        "Objective",
+                        "None",
+                        col3_x,
+                        row_y + row_h * 5,
+                    )
 
                 # Represent remaining fuel as a colored horizontal progress bar.
                 bar_x = col3_x
