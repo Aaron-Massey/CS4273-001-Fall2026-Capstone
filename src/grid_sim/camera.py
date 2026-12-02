@@ -15,3 +15,8 @@ class Camera:
         # Update the camera position without allowing it to leave the map boundaries
         self.x = max(0, min(self.x + dx, max_x))
         self.y = max(0, min(self.y + dy, max_y))
+
+    def reset(self):
+        # Return the camera to its original position
+        self.x = 0
+        self.y = 0
