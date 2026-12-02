@@ -173,9 +173,9 @@ Add a helicopter entity and add its features into the simulation
 
 ## Contributors
 
-Joshua Robinson - Product Owner
-Kade DuBois - Sprint Master 1
-Terriauna James - Sprint Master 2
-Emily Peterson - Sprint Master 3
-Aaron Massey - Quality Assurance
-Bryan McLaughlin - Client/Mentor
+Joshua Robinson - Product Owner  
+Kade DuBois - Sprint Master 1  
+Terriauna James - Sprint Master 2  
+Emily Peterson - Sprint Master 3  
+Aaron Massey - Quality Assurance / Sprint Master 4  
+Bryan McLaughlin - Client/Mentor  
