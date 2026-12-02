@@ -33,7 +33,9 @@ def export_sim_setup(sim: "SimulationManager") -> str:
                 "entity_id": index,
                 "vehicle_type": entity.vehicle_type,
                 "position": [entity.x_pos, entity.y_pos],
-                "rescue_point": list(rescue_point) if rescue_point is not None else None,
+                "rescue_point": list(rescue_point)
+                if rescue_point is not None
+                else None,
                 "distance_to_rescue_point_cells": (
                     round(distance, 2) if distance is not None else None
                 ),
@@ -57,10 +59,11 @@ def export_sim_setup(sim: "SimulationManager") -> str:
         for x, y in sorted(sim.grid.fire_tiles, key=lambda cell: (cell[1], cell[0]))
     ]
     mission_name = sim.source_map_data.name if sim.source_map_data else "unknown"
+    now = datetime.now(timezone.utc)
     payload = {
         "schema_version": "1.0",
         "report_type": "initial_setup",
-        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "timestamp": now.isoformat(timespec="seconds"),
         "mission_name": mission_name,
         "entity_count": len(entities),
         "entities": entities,
@@ -69,12 +72,13 @@ def export_sim_setup(sim: "SimulationManager") -> str:
     }
 
     os.makedirs(_RESULTS_DIR, exist_ok=True)
-    filename = datetime.now().strftime("setup_%Y%m%d_%H%M%S_%f.json")
+    filename = now.strftime("setup_%Y%m%d_%H%M%S_%f.json")
     filepath = os.path.join(_RESULTS_DIR, filename)
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
     return filepath
+
 
 def _stop_reason(entity, stats_data: dict) -> dict:
     """

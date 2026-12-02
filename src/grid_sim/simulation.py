@@ -53,10 +53,10 @@ class SimulationManager:
 
         self.requested_action: str | None = None
         self.back_target = "launcher"
-        self.editor_map_data: Optional[MapData] = None
-        self._setup_export_error: Optional[str] = None
+        self.editor_map_data: MapData | None = None
+        self._setup_export_error: str | None = None
         self.setup_exported = False
-        self._last_setup_export_path: Optional[str] = None
+        self._last_setup_export_path: str | None = None
 
         # Custom maps are rebuilt from saved data; otherwise generate a new procedural world.
         if map_data is None:
@@ -305,16 +305,6 @@ class SimulationManager:
 
     def regenerate_map(self):
         # Regeneration is allowed only before movement begins.
-        if self.phase != PHASE_PLANNING:
-            return
-        self.phase = PHASE_PLANNING
-        self.paused = False
-        self.stats.reset()
-        self._simulation_accumulator_ms = 0.0
-        self._last_fire_spread_time_ms = 0
-        self._build_random_world()
-
-    def regenerate_map(self):
         if self.phase != PHASE_PLANNING:
             return
         self.phase = PHASE_PLANNING

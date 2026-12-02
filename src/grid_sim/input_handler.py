@@ -133,4 +133,4 @@ class InputHandler:
             and not self.simulation.paused
             and self.simulation.setup_exported
         ):
-            self.simulation.handle_click(mouse_pos)
+            self.simulation.handle_click(world_pos)

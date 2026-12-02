@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pygame
+
 from grid_sim import sim_export
 from grid_sim.entities import Movable, Wall
 from grid_sim.grid import Grid
@@ -132,13 +133,17 @@ def test_game_exports_setup_automatically_before_input(monkeypatch):
 
     monkeypatch.setattr(game_module.pygame, "init", lambda: None)
     monkeypatch.setattr(game_module.pygame.display, "set_mode", lambda _size: object())
-    monkeypatch.setattr(game_module.pygame.display, "set_caption", lambda _caption: None)
+    monkeypatch.setattr(
+        game_module.pygame.display, "set_caption", lambda _caption: None
+    )
     monkeypatch.setattr(game_module.pygame.display, "flip", lambda: None)
     monkeypatch.setattr(game_module.pygame, "quit", lambda: None)
-    monkeypatch.setattr(game_module.pygame.event, "get", lambda: [])
+    monkeypatch.setattr(game_module.pygame.event, "get", list)
     monkeypatch.setattr(game_module.pygame.time, "get_ticks", lambda: 0)
     monkeypatch.setattr(
-        game_module.pygame.time, "Clock", lambda: SimpleNamespace(tick=lambda _fps: None)
+        game_module.pygame.time,
+        "Clock",
+        lambda: SimpleNamespace(tick=lambda _fps: None),
     )
     monkeypatch.setattr(game_module, "InputHandler", FakeInputHandler)
     monkeypatch.setattr(game_module, "SimulationRenderer", FakeRenderer)
