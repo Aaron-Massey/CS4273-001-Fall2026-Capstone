@@ -47,3 +47,15 @@ BACK_BUTTON_RECT = (
 
 # Target frame rate for the simulation loop.
 FPS = 60
+
+# Render Z-levels from bottom to top so overlapping tiles never flash.
+RENDER_Z_LEVELS: dict[str, int] = {
+    "Water": 10,
+    "Forest": 10,
+    "Wall": 20,
+    "Barrier": 20,
+    "Fire": 30,
+    "fire_tile": 30,
+    "Movable": 40,
+    "Helicopter": 50,
+}
