@@ -184,6 +184,7 @@ class SimulationManager:
 
                 break
 
+            movable: Movable
             if index == count:
                 movable = Helicopter((0, 170, 100), sx, sy)
             else:
