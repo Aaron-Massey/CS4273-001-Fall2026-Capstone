@@ -150,7 +150,23 @@ class Movable(Entity):
         self.selected = grid_x == self.x_pos and grid_y == self.y_pos
 
     # -------- Planning --------
+    def is_plan_complete(self):
+        # Only check completion for vehicles that require a destination
+        if not self.requires_destination:
+            return False
+        metrics = getattr(self, "metrics", None)
+        if metrics is None or metrics.objective_cell is None:
+            return False
+        # Check whether the planned route ends at the assigned objective
+        return (
+            self.plan_cursor_x,
+            self.plan_cursor_y,
+        ) == metrics.objective_cell
+
     def plan_step(self, dx, dy, grid):
+        # Prevent additional steps once the planned route reaches its objective
+        if self.is_plan_complete():
+            return False
         # Attempt to extend the planned route by one grid cell.
         new_x = self.plan_cursor_x + dx
         new_y = self.plan_cursor_y + dy

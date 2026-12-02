@@ -456,7 +456,11 @@ class SimulationManager:
     def plan_selected_step(self, dx: int, dy: int):
         # Add one direction step to the plans of all selected entities.
         for movable in self.selected_movables():
-            movable.plan_step(dx, dy, self.grid)
+            step_added = movable.plan_step(dx, dy, self.grid)
+
+            # Reset camera when vehicle reaches its objective
+            if step_added and movable.is_plan_complete():
+                self.camera.reset()
 
     def _randomize_zones(self, zone_size=4, max_attempts=200):
         # Choose separated start and destination zones so missions have meaningful travel distance.

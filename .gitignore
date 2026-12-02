@@ -7,7 +7,7 @@ __pycache__/
 .lib/
 
 # Results and logs
-.sim_results/
+/src/sim_results
 
 
 /pyvenv.cfg
