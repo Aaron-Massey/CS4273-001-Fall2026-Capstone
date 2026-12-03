@@ -123,6 +123,8 @@ class Movable(Entity):
         # Playback pointer for the movement phase.
         self._next_step_idx = 0
 
+        self.collided = False
+
     def reset_to_start(self, grid):
         # Move the entity back to its original cell and clear all UI/planning state.
         grid.move_entity(
@@ -204,10 +206,17 @@ class Movable(Entity):
     def start_movement(self):
         # Begin executing the planned route from the first step.
         self._next_step_idx = 0
+        self.collided = False
 
     def is_done(self):
         # Entity is considered finished if it completed the route or was eliminated by fire.
         return self.destroyed or self._next_step_idx >= len(self.planned_cells)
+
+    def get_next_cell(self):
+        # Return the next planned cell if the entity still has steps remaining
+        if self.destroyed or self._next_step_idx >= len(self.planned_cells):
+            return None
+        return self.planned_cells[self._next_step_idx]
 
     def advance_one_step(self, grid):
         # Move the entity one cell along the planned path if possible.
@@ -300,6 +309,7 @@ class Helicopter(Movable):
     def __init__(self, color, x_pos, y_pos):
         self.drop_points = set()
         super().__init__(color, x_pos, y_pos)
+        self.blocking = False
         self.has_water = False
         self._water_pickup_pending = False
 
@@ -396,8 +406,14 @@ class Helicopter(Movable):
     def _can_enter_cell(self, x, y, grid):
         if not (0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT):
             return False
-        occupant = grid.entities.get((x, y))
-        return occupant is None or occupant is self or not isinstance(occupant, Movable)
+        occupant = grid.entities.get((x,y))
+        # Helicopters can fly over terrain and ground vehicles,
+        # but cannot occupy the same cell as another helicopter.
+        return (
+            occupant is None
+            or occupant is self
+            or not isinstance(occupant, Helicopter)
+        )
 
     def apply_fire_damage(self, grid):
         return

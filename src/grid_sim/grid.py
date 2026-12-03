@@ -27,9 +27,19 @@ class Grid:
         # Store an entity at its grid position so collision checks are fast.
         self.entities[(entity.x_pos, entity.y_pos)] = entity
 
+    def get_ground_entity(self, x, y):
+        # Return the entity beneath a helicopter, if present.
+        cell = (x, y)
+        entity = self.entities.get(cell)
+
+        if getattr(entity, "can_pass_through_obstacles", False):
+            return self._overlaid_entities.get(cell)
+        
+        return entity
+
     def is_blocked(self, x, y):
         # A tile is blocked if an entity on it has blocking enabled.
-        entity = self.entities.get((x, y))
+        entity = self.get_ground_entity(x, y)
         return entity is not None and entity.blocking
 
     def get_terrain_modifier(self, x, y):
@@ -116,20 +126,40 @@ class Grid:
             and (new_x, new_y) != (entity.x_pos, entity.y_pos)
         ):
             return False
+        # Prevents two helicopters from overwriting each other
+        occupant = self.entities.get((new_x, new_y))
+        if (
+            getattr(entity, "can_pass_through_obstacles", False)
+            and getattr(occupant, "can_pass_through_obstacles", False)
+            and occupant is not entity
+        ):
+            return False
 
         old_key = (entity.x_pos, entity.y_pos)
+        # Handle movement into the same cell
+        if old_key == (new_x, new_y):
+            return True
+        # Handle a ground vehicle leaving from underneath a helicopter
         if self.entities.get(old_key) is entity:
             del self.entities[old_key]
             underlying = self._overlaid_entities.pop(old_key, None)
             if underlying is not None:
                 self.entities[old_key] = underlying
+        # Remove a ground vehicle moving away from beneath a helicopter
+        elif self._overlaid_entities.get(old_key) is entity:
+            del self._overlaid_entities[old_key]
 
         new_key = (new_x, new_y)
         if preserve_occupied and new_key in self.entities:
             self._overlaid_entities[new_key] = self.entities[new_key]
+            self.entities[new_key] = entity
+        # Preserve the helicopter when a ground vehicle moves underneath it
+        elif getattr(self.entities.get(new_key), "can_pass_through_obstacles", False):
+            self._overlaid_entities[new_key] = entity
+        else:
+            self.entities[new_key] = entity   
         entity.x_pos = new_x
         entity.y_pos = new_y
-        self.entities[new_key] = entity
         return True
 
     def rand_gen_walls(self, count):
