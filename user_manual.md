@@ -25,10 +25,10 @@ uv run pytest test_astar_combined.py
 
 ## Launcher
 
-The top tabs provide four entry points:
+Click **User manual** in the top bar to read this guide in the launcher. Scroll with the mouse wheel, arrow keys, or Page Up/Page Down; click Close or press Escape to return. The top tabs provide four entry points:
 
 - **Randomized Sim** creates a new randomly generated map and opens planning.
-- **Custom Missions** lists saved and included mission maps. Click a mission card to preview it, then click **Select Mission** to run it. **E** opens that mission in the editor; **X** deletes its saved JSON file.
+- **Custom Missions** lists saved and included mission maps. Click a mission card to preview it, then click **Launch mission** to run it. **Edit mission** opens that mission in the editor; **Delete mission** opens a confirmation before deleting its saved JSON file.
 - **Map Editor** opens the map editor. The editor starts with a basic map when no map is already open.
 - **Quit** closes the application.
 
@@ -38,10 +38,13 @@ Click a tab to select it. The Left and Right arrow keys change tabs; Up and Down
 
 When the simulation opens, it automatically saves the current setup JSON to `src/sim_results/` before accepting route-planning input. It includes each rescue vehicle's type and position, its assigned rescue point and straight-line distance, map obstacles, and current fire locations. Once saved, you can edit routes and run the simulation as usual. If the automatic save fails, the screen displays the error and **J** retries the export.
 
-The simulation board is a 30 by 30 grid. In the **Planning** phase, each movable unit has a colored route and a marked objective. Click a unit to select it, then use the arrow keys to add one grid cell at a time to its route. Routes cannot be planned through blocking walls or barriers or beyond the edge of the board. The information panel shows the selected unit's speed tier, fuel, proximity radius, planned steps, estimated fuel cost, and objective.
+The simulation board is a 60 by 45 grid (with a scrollable camera viewport). In the **Planning** phase, each movable unit has a colored route and a marked objective. Click a unit to select it, then use the arrow keys to add one grid cell at a time to its route. Routes cannot be planned through blocking walls or barriers or beyond the edge of the board. The information panel shows the selected unit's speed tier, fuel, proximity radius, planned steps, estimated fuel cost, and objective.
 
 | Input | Action |
 | --- | --- |
+| W, A, S, D | Move the camera |
+| Mouse wheel over the sidebar | Scroll vehicle details |
+| Left-click a planned helicopter path tile | Toggle a water drop at that tile |
 | J | Retry setup JSON export if the automatic save fails |
 | Left-click a unit | Select that unit for route planning |
 | Arrow keys | Add one step to the selected unit's route |
