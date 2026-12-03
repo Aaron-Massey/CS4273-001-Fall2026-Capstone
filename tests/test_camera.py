@@ -8,6 +8,7 @@ from grid_sim.entities import Helicopter, Movable, Wall
 from grid_sim.grid import Grid
 from grid_sim.input_handler import InputHandler
 from grid_sim.metrics import EntityMetrics
+from grid_sim.phases import PHASE_PLANNING
 from grid_sim.simulation import SimulationManager
 
 
@@ -275,3 +276,31 @@ def test_helicopter_planning_does_not_reset_camera():
     assert not helicopter.is_plan_complete()
     # Verify that the camera remains in its current position.
     assert (simulation.camera.x, simulation.camera.y) == (50, 50)
+
+
+# For camera jump bug
+def test_camera_does_not_jump_on_initial_keypress(monkeypatch):
+
+    # Initialize the simulation state and camera
+    simulation = SimulationManager.__new__(SimulationManager)
+    simulation.camera = Camera()
+    simulation.phase = PHASE_PLANNING
+    simulation.paused = False
+    simulation.setup_exported = True
+    input_handler = InputHandler(simulation)
+
+    # Simulate holding down the D key
+    keys = defaultdict(bool)
+    keys[pygame.K_d] = True
+
+    monkeypatch.setattr(pygame.key, "get_pressed", lambda: keys)
+
+    # Simulate the initial keypress event
+    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_d)
+    input_handler.handle_events([event])
+
+    # Simulate continuous movement during the same frame
+    input_handler.handle_camera_movement()
+
+    # Verify that the camera only moves 3 pixels
+    assert (simulation.camera.x, simulation.camera.y) == (3, 0)
