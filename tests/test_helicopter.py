@@ -208,6 +208,30 @@ def test_helicopter_is_immune_to_fire_damage():
     assert not helicopter.destroyed
 
 
+def test_ground_vehicle_takes_20_percent_more_direct_fire_damage():
+    grid = Grid()
+    vehicle = Movable((0, 0, 255), 1, 1)
+    grid.add_entity(vehicle)
+    grid.add_fire(1, 1)
+
+    vehicle.apply_fire_damage(grid)
+
+    assert vehicle.health == 88.0
+    assert vehicle.fire_damage_taken == 12.0
+
+
+def test_ground_vehicle_takes_20_percent_more_adjacent_fire_damage():
+    grid = Grid()
+    vehicle = Movable((0, 0, 255), 1, 1)
+    grid.add_entity(vehicle)
+    grid.add_fire(2, 1)
+
+    vehicle.apply_fire_damage(grid)
+
+    assert abs(vehicle.health - 96.4) < 1e-9
+    assert abs(vehicle.fire_damage_taken - 3.6) < 1e-9
+
+
 def test_map_editor_can_place_a_helicopter_spawn():
     editor = MapEditor(_map_with_helicopter())
     editor.current_tool = TOOL_HELICOPTER
