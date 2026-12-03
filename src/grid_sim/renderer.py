@@ -68,7 +68,6 @@ class SimulationRenderer:
         self._draw_hud(simulation)
         self._draw_back_button(simulation)
 
-
     def _assign_vehicle_colors(self, simulation):
         for index, movable in enumerate(simulation.movables):
             hue = (index * 0.61803398875) % 1.0
@@ -162,73 +161,179 @@ class SimulationRenderer:
         x = WINDOW_WIDTH + 14
         w = HUD_PANEL_WIDTH - 28
         phase = simulation.phase
-        status = ('SETUP' if not simulation.setup_exported else
-                  'PAUSED' if simulation.paused and phase != PHASE_FINISHED else
-                  'PLANNING' if phase == PHASE_PLANNING else
-                  'RUNNING' if phase == PHASE_MOVING else 'FINISHED')
+        status = (
+            "SETUP"
+            if not simulation.setup_exported
+            else "PAUSED"
+            if simulation.paused and phase != PHASE_FINISHED
+            else "PLANNING"
+            if phase == PHASE_PLANNING
+            else "RUNNING"
+            if phase == PHASE_MOVING
+            else "FINISHED"
+        )
         pygame.draw.rect(self.window, (38, 49, 64), (x, 48, w, 32), border_radius=7)
-        self.window.blit(self.font.render(status, True, PANEL_ACCENT_COLOR), (x+10, 55))
-        self.window.blit(self.small_font.render('CONTROLS', True, PANEL_ACCENT_COLOR), (x, 91))
+        self.window.blit(
+            self.font.render(status, True, PANEL_ACCENT_COLOR), (x + 10, 55)
+        )
+        self.window.blit(
+            self.small_font.render("CONTROLS", True, PANEL_ACCENT_COLOR), (x, 91)
+        )
         controls = [
-            ('W A S D', 'Move camera', True),
-            ('Left click', 'Select unit / toggle heli drop', phase == PHASE_PLANNING and simulation.setup_exported and not simulation.paused),
-            ('Arrow keys', 'Plan route step', phase == PHASE_PLANNING and simulation.setup_exported and not simulation.paused),
-            ('Backspace', 'Undo last step', phase == PHASE_PLANNING and simulation.setup_exported and not simulation.paused),
-            ('C', 'Clear selected route', phase == PHASE_PLANNING and simulation.setup_exported and not simulation.paused),
-            ('J', 'Retry setup export', phase == PHASE_PLANNING and not simulation.setup_exported),
-            ('Enter', 'Start / rerun simulation', (phase == PHASE_PLANNING and simulation.setup_exported) or phase == PHASE_FINISHED),
-            ('Space', 'Pause / resume', True),
-            ('R', 'Reset scenario', True),
-            ('Esc / B', 'Return to previous screen', True),
-            ('Scroll wheel', 'Scroll vehicle details', True),
+            ("W A S D", "Move camera", True),
+            (
+                "Left click",
+                "Select unit / toggle heli drop",
+                phase == PHASE_PLANNING
+                and simulation.setup_exported
+                and not simulation.paused,
+            ),
+            (
+                "Arrow keys",
+                "Plan route step",
+                phase == PHASE_PLANNING
+                and simulation.setup_exported
+                and not simulation.paused,
+            ),
+            (
+                "Backspace",
+                "Undo last step",
+                phase == PHASE_PLANNING
+                and simulation.setup_exported
+                and not simulation.paused,
+            ),
+            (
+                "C",
+                "Clear selected route",
+                phase == PHASE_PLANNING
+                and simulation.setup_exported
+                and not simulation.paused,
+            ),
+            (
+                "J",
+                "Retry setup export",
+                phase == PHASE_PLANNING and not simulation.setup_exported,
+            ),
+            (
+                "Enter",
+                "Start / rerun simulation",
+                (phase == PHASE_PLANNING and simulation.setup_exported)
+                or phase == PHASE_FINISHED,
+            ),
+            ("Space", "Pause / resume", True),
+            ("R", "Reset scenario", True),
+            ("Esc / B", "Return to previous screen", True),
+            ("Scroll wheel", "Scroll vehicle details", True),
         ]
         for i, (key, action, enabled) in enumerate(controls):
-            y = 115 + 23*i
+            y = 115 + 23 * i
             color = PANEL_TEXT_COLOR if enabled else (135, 145, 158)
-            pygame.draw.rect(self.window, (42, 51, 64), (x, y, 101, 20), border_radius=4)
-            self.window.blit(self.small_font.render(key, True, PANEL_ACCENT_COLOR if enabled else color), (x+5, y+2))
-            self.window.blit(self.small_font.render(action, True, color), (x+109, y+2))
-        pygame.draw.line(self.window, PANEL_DIVIDER_COLOR, (x, 375), (x+w, 375))
-        self.window.blit(self.small_font.render('VEHICLE DETAILS  /  SCROLL', True, PANEL_ACCENT_COLOR), (x, 386))
+            pygame.draw.rect(
+                self.window, (42, 51, 64), (x, y, 101, 20), border_radius=4
+            )
+            self.window.blit(
+                self.small_font.render(
+                    key, True, PANEL_ACCENT_COLOR if enabled else color
+                ),
+                (x + 5, y + 2),
+            )
+            self.window.blit(
+                self.small_font.render(action, True, color), (x + 109, y + 2)
+            )
+        pygame.draw.line(self.window, PANEL_DIVIDER_COLOR, (x, 375), (x + w, 375))
+        self.window.blit(
+            self.small_font.render(
+                "VEHICLE DETAILS  /  SCROLL", True, PANEL_ACCENT_COLOR
+            ),
+            (x, 386),
+        )
         lines = []
         if not simulation.setup_exported:
-            lines = ['Setup export failed. Press J to retry.', str(getattr(simulation, '_setup_export_error', '') or '')]
+            lines = [
+                "Setup export failed. Press J to retry.",
+                str(getattr(simulation, "_setup_export_error", "") or ""),
+            ]
         elif phase == PHASE_FINISHED:
-            lines = ['Run complete.', 'Results summary is shown on the map.', 'Enter: rerun the same scenario.']
+            lines = [
+                "Run complete.",
+                "Results summary is shown on the map.",
+                "Enter: rerun the same scenario.",
+            ]
         else:
             if phase == PHASE_MOVING:
-                lines.extend([f'Sim tick: {simulation.timing.simulation_tick_fps} Hz   Fire: {simulation.timing.fire_tick_ms} ms', ''])
+                lines.extend(
+                    [
+                        f"Sim tick: {simulation.timing.simulation_tick_fps} Hz   Fire: {simulation.timing.fire_tick_ms} ms",
+                        "",
+                    ]
+                )
             for index, movable in enumerate(simulation.movables, 1):
                 if phase == PHASE_PLANNING and not movable.selected:
                     continue
-                metrics = getattr(movable, 'metrics', None)
-                lines.append(f'Vehicle {index}  |  {movable.vehicle_type}')
+                metrics = getattr(movable, "metrics", None)
+                lines.append(f"Vehicle {index}  |  {movable.vehicle_type}")
                 if metrics is not None:
-                    lines.append(f'Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}')
+                    lines.append(f"Fuel: {metrics.fuel:.0f}/{metrics.max_fuel:.0f}")
                     if phase == PHASE_PLANNING:
                         steps = len(movable.planned_cells)
-                        lines.extend([f'Speed: {metrics.speed_tier.upper()}   Radius: {metrics.proximity_radius} cells', f'Planned steps: {steps}   Est. fuel: {metrics.get_speed_tier().fuel_per_step*steps:.1f}', f'Objective: {metrics.objective_cell}'])
+                        lines.extend(
+                            [
+                                f"Speed: {metrics.speed_tier.upper()}   Radius: {metrics.proximity_radius} cells",
+                                f"Planned steps: {steps}   Est. fuel: {metrics.get_speed_tier().fuel_per_step * steps:.1f}",
+                                f"Objective: {metrics.objective_cell}",
+                            ]
+                        )
                     else:
-                        objective = 'none' if not movable.requires_destination else 'reached' if metrics.reached_destination else 'en route'
-                        lines.extend([f'Health: {movable.health:.1f}   Objective: {objective}', f'Move cost: {metrics.total_movement_cost:.1f}', f'Fire damage: {movable.fire_damage_taken:.1f}   Time in fire: {movable.time_in_fire}'])
-                lines.append('')
+                        objective = (
+                            "none"
+                            if not movable.requires_destination
+                            else "reached"
+                            if metrics.reached_destination
+                            else "en route"
+                        )
+                        lines.extend(
+                            [
+                                f"Health: {movable.health:.1f}   Objective: {objective}",
+                                f"Move cost: {metrics.total_movement_cost:.1f}",
+                                f"Fire damage: {movable.fire_damage_taken:.1f}   Time in fire: {movable.time_in_fire}",
+                            ]
+                        )
+                lines.append("")
             if not lines:
-                lines = ['Select a vehicle to see its details.']
-        viewport = pygame.Rect(x, 410, w, WINDOW_HEIGHT-470)
-        wrapped = [part for line in lines for part in self._wrap_text(line, self.small_font, w-10)]
-        step = self.small_font.get_linesize()+5
-        maximum = max(0, len(wrapped)*step-viewport.height)
-        scroll = max(0, min(maximum, getattr(simulation, 'hud_scroll', 0)))
+                lines = ["Select a vehicle to see its details."]
+        viewport = pygame.Rect(x, 410, w, WINDOW_HEIGHT - 470)
+        wrapped = [
+            part
+            for line in lines
+            for part in self._wrap_text(line, self.small_font, w - 10)
+        ]
+        step = self.small_font.get_linesize() + 5
+        maximum = max(0, len(wrapped) * step - viewport.height)
+        scroll = max(0, min(maximum, getattr(simulation, "hud_scroll", 0)))
         simulation.hud_scroll = scroll
         old = self.window.get_clip()
         self.window.set_clip(viewport)
         for i, line in enumerate(wrapped):
-            self.window.blit(self.small_font.render(line, True, PANEL_ACCENT_COLOR if line.startswith('Vehicle ') else PANEL_TEXT_COLOR), (x, viewport.y+i*step-scroll))
+            self.window.blit(
+                self.small_font.render(
+                    line,
+                    True,
+                    PANEL_ACCENT_COLOR
+                    if line.startswith("Vehicle ")
+                    else PANEL_TEXT_COLOR,
+                ),
+                (x, viewport.y + i * step - scroll),
+            )
         self.window.set_clip(old)
         if maximum:
-            h = max(20, int(viewport.height**2/(len(wrapped)*step)))
-            y = viewport.y + int((viewport.height-h)*scroll/maximum)
-            pygame.draw.rect(self.window, PANEL_ACCENT_COLOR, (viewport.right-4, y, 4, h), border_radius=2)
+            h = max(20, int(viewport.height**2 / (len(wrapped) * step)))
+            y = viewport.y + int((viewport.height - h) * scroll / maximum)
+            pygame.draw.rect(
+                self.window,
+                PANEL_ACCENT_COLOR,
+                (viewport.right - 4, y, 4, h),
+                border_radius=2,
+            )
 
     def _render_lines(self, lines, x=10, y=10, color=PANEL_TEXT_COLOR, line_gap=4):
         # Render each line with wrapping so longer instructions stay inside the sidebar.

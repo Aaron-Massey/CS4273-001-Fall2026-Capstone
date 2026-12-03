@@ -25,7 +25,9 @@ class InputHandler:
 
             if event.type == pygame.MOUSEWHEEL:
                 if pygame.mouse.get_pos()[0] >= WINDOW_WIDTH:
-                    self.simulation.hud_scroll = max(0, getattr(self.simulation, 'hud_scroll', 0) - event.y * 48)
+                    self.simulation.hud_scroll = max(
+                        0, getattr(self.simulation, "hud_scroll", 0) - event.y * 48
+                    )
                 continue
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
