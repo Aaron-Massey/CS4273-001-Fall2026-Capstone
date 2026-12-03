@@ -1,7 +1,7 @@
 {
   "name": "The Ring of Fire",
-  "width": 30,
-  "height": 30,
+  "width": 60,
+  "height": 45,
   "walls": [
     [
       3,
