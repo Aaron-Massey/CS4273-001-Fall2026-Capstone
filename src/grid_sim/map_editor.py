@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pygame
 
+from .camera import Camera
 from .config import (
     APP_WINDOW_HEIGHT,
     APP_WINDOW_WIDTH,
@@ -19,6 +20,8 @@ from .config import (
     GRID_HEIGHT,
     GRID_WIDTH,
     HUD_PANEL_WIDTH,
+    MAP_HEIGHT,
+    MAP_WIDTH,
     PANEL_ACCENT_COLOR,
     PANEL_BG_COLOR,
     PANEL_DIVIDER_COLOR,
@@ -103,6 +106,8 @@ class MapEditor:
     def __init__(self, map_data: MapData | None = None):
         # Start with the provided map or a default one if no map was selected.
         self.map_data = map_data or load_or_create_default_map()
+        self.camera = Camera()
+        self.map_surface = pygame.Surface((MAP_WIDTH, MAP_HEIGHT))
         self.current_tool = TOOL_WALL
         self.zone_anchor: tuple[int, int] | None = None
         self.status = "Editor ready. Save, test, or use Back to return."
@@ -178,6 +183,19 @@ class MapEditor:
                         TOOL_DEST_ZONE,
                     ):
                         self._apply_tool(grid_cell)
+            # Allow continuous map scrolling when the save dialog is closed
+            if not self.save_dialog_open:
+                keys = pygame.key.get_pressed()
+                scroll_speed = 3
+
+                if keys[pygame.K_LEFT]:
+                    self.camera.move(-scroll_speed, 0)
+                if keys[pygame.K_RIGHT]:
+                    self.camera.move(scroll_speed, 0)
+                if keys[pygame.K_UP]:
+                    self.camera.move(0, -scroll_speed)
+                if keys[pygame.K_DOWN]:
+                    self.camera.move(0, scroll_speed)
 
             self._render(window)
             pygame.display.flip()
@@ -197,6 +215,7 @@ class MapEditor:
 
         if key == pygame.K_n:
             self.map_data = blank_map()
+            self.camera.reset()
             self.zone_anchor = None
             self.status = "Started a blank map."
             return None
@@ -314,6 +333,7 @@ class MapEditor:
                     return None
                 if action == "blank":
                     self.map_data = blank_map()
+                    self.camera.reset()
                     self.zone_anchor = None
                     self.status = "Started a blank map."
                     return None
@@ -322,10 +342,12 @@ class MapEditor:
         return None
 
     def _mouse_to_grid(self, mouse_pos: tuple[int, int]) -> tuple[int, int] | None:
-        if mouse_pos[0] >= WINDOW_WIDTH:
+        if not (0 <= mouse_pos[0] < WINDOW_WIDTH and 0 <= mouse_pos[1] < WINDOW_HEIGHT):
             return None
-        x = mouse_pos[0] // CELL_SIZE
-        y = mouse_pos[1] // CELL_SIZE
+        # Convert visible window coordinates to full map coordinates
+        x = (mouse_pos[0] + self.camera.x) // CELL_SIZE
+        y = (mouse_pos[1] + self.camera.y) // CELL_SIZE
+
         if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:
             return (x, y)
         return None
@@ -431,12 +453,22 @@ class MapEditor:
     def _render(self, window):
         # Draw the editable map and then the side panel that contains tool buttons.
         window.fill(PANEL_BG_COLOR)
-        play_surface = window.subsurface(pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT))
+        # Draw entire map onto the off-screen surface
+        play_surface = self.map_surface
         play_surface.fill(BG_COLOR)
         runtime = self._build_preview_world()
         self._draw_zones(play_surface, runtime.start_zone, runtime.dest_zone)
         self._draw_objective_cells(play_surface, runtime.objective_cells)
         runtime.grid.draw(play_surface)
+        # Determine which portion of the map is currently visible
+        visible_area = pygame.Rect(
+            self.camera.x,
+            self.camera.y,
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT,
+        )
+        # Display visible portion of the map
+        window.blit(self.map_surface, (0, 0), visible_area)
         self._draw_sidebar(window)
         if self.save_dialog_open:
             self._draw_save_dialog(window)
@@ -575,6 +607,7 @@ class MapEditor:
         lines = [
             "Left click paints. Right click erases.",
             "Start/Dest zone: click two corners.",
+            "Arrow keys: scroll map.",
             self.status,
         ]
         yy = rect.y + 34
