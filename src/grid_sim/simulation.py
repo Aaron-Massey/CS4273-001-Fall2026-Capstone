@@ -103,7 +103,6 @@ class SimulationManager:
         self.grid.objective_cells = set(self.objective_cells)
         self.grid.rand_gen_fire(
             self.movables,
-            cluster_count=2,
             min_cluster_distance=8,
             min_entity_distance=7,
         )
