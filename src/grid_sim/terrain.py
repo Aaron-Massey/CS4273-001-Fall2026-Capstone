@@ -23,10 +23,11 @@ Future-facing notes:
 """
 
 import random
-import pygame
-from .config import CELL_SIZE, GRID_WIDTH, GRID_HEIGHT
-from .entities import Entity
 
+import pygame
+
+from .config import CELL_SIZE, GRID_HEIGHT, GRID_WIDTH
+from .entities import Entity
 
 # ──────────────────────────────────────────────
 # TERRAIN COST CONSTANTS

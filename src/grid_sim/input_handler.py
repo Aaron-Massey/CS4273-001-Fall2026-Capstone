@@ -3,8 +3,8 @@
 # resets, pauses, and leaving the active screen.
 import pygame
 
+from .config import WINDOW_HEIGHT, WINDOW_WIDTH
 from .phases import PHASE_FINISHED, PHASE_PLANNING
-from .config import CELL_SIZE, WINDOW_WIDTH, WINDOW_HEIGHT
 
 
 class InputHandler:
@@ -27,6 +27,29 @@ class InputHandler:
                 # Left click is used for selecting entities and HUD interactions.
                 self._handle_left_click(event.pos)
 
+    def handle_camera_movement(self):
+        # Check which keys are currently being held down
+        keys = pygame.key.get_pressed()
+        # Number of pixels the camera moves per frame
+        speed = 3
+
+        dx = 0
+        dy = 0
+
+        # Determine direction of camera movement (allows diagonal scrolling)
+        if keys[pygame.K_w]:
+            dy -= speed
+        if keys[pygame.K_s]:
+            dy += speed
+        if keys[pygame.K_a]:
+            dx -= speed
+        if keys[pygame.K_d]:
+            dx += speed
+
+        # Move the camera if a scrolling key is being held down
+        if dx != 0 or dy != 0:
+            self.simulation.camera.move(dx, dy)
+
     def _handle_keydown(self, key):
         # ESC or B returns to the previous screen or launcher.
         if key in (pygame.K_ESCAPE, pygame.K_b):
@@ -48,30 +71,30 @@ class InputHandler:
             self.simulation.reset()
             return
 
-        # WASD controls camera scrolling
-        camera_movement = {
-            pygame.K_w: (0, -CELL_SIZE),
-            pygame.K_s: (0, CELL_SIZE),
-            pygame.K_a: (-CELL_SIZE, 0),
-            pygame.K_d: (CELL_SIZE, 0),
-        }.get(key)
-
-        # Move the camera in the selected direction and stop processing this key
-        if camera_movement is not None:
-            dx, dy = camera_movement
-            self.simulation.camera.move(dx,dy)
-            return
+        if (
+            key == pygame.K_j
+            and self.simulation.phase == PHASE_PLANNING
+            and not self.simulation.setup_exported
+        ):
+            self.simulation.export_initial_setup()
 
         # Enter begins the simulation when planning or finished state is active.
         if key == pygame.K_RETURN:
-            if self.simulation.phase == PHASE_PLANNING:
+            if (
+                self.simulation.phase == PHASE_PLANNING
+                and self.simulation.setup_exported
+            ):
                 self.simulation.start()
             elif self.simulation.phase == PHASE_FINISHED:
                 self.simulation.rerun()
             return
 
         # Ignore movement keys while the simulation is not in planning mode or is paused.
-        if self.simulation.phase != PHASE_PLANNING or self.simulation.paused:
+        if (
+            self.simulation.phase != PHASE_PLANNING
+            or self.simulation.paused
+            or not self.simulation.setup_exported
+        ):
             return
 
         # Backspace removes the last planned step.
@@ -104,20 +127,20 @@ class InputHandler:
                 return
 
         # Only allow vehicle selection inside the visible map
-        if not (
-            0 <= mouse_pos[0] < WINDOW_WIDTH 
-            and 0 <= mouse_pos[1] < WINDOW_HEIGHT
-        ):
+        if not (0 <= mouse_pos[0] < WINDOW_WIDTH and 0 <= mouse_pos[1] < WINDOW_HEIGHT):
             return
 
         # Convert screen coordinates into world coordinates
         camera = self.simulation.camera
-    
+
         world_pos = (
             mouse_pos[0] + camera.x,
             mouse_pos[1] + camera.y,
         )
         # In planning mode, a left click selects or interacts with an entity.
-        if self.simulation.phase == PHASE_PLANNING and not self.simulation.paused:
-            # Select vehicles using their actual positions in the map
+        if (
+            self.simulation.phase == PHASE_PLANNING
+            and not self.simulation.paused
+            and self.simulation.setup_exported
+        ):
             self.simulation.handle_click(world_pos)

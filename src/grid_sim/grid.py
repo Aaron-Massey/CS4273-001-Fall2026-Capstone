@@ -1,8 +1,10 @@
-import pygame
-from .config import *
 import random
+
+import pygame
+
+from .config import *
 from .entities import Wall
-from .terrain import Water, Barrier, Forest
+from .terrain import Barrier, Forest, Water
 
 
 class Grid:
@@ -90,9 +92,8 @@ class Grid:
             nx = x + dx
             ny = y + dy
 
-            if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT:
-                if self.is_fire(nx, ny):
-                    return True
+            if 0 <= nx < GRID_WIDTH and 0 <= ny < GRID_HEIGHT and self.is_fire(nx, ny):
+                return True
 
         return False
 
@@ -342,25 +343,35 @@ class Grid:
     def draw(self, window):
         # Draw the grid lines for each row and column.
         for x in range(0, MAP_WIDTH, CELL_SIZE):
-            pygame.draw.line(
-                window, 
-                GRID_COLOR, 
-                (x, 0), 
-                (x, MAP_HEIGHT)
-            )
+            pygame.draw.line(window, GRID_COLOR, (x, 0), (x, MAP_HEIGHT))
         for y in range(0, MAP_HEIGHT, CELL_SIZE):
-            pygame.draw.line(
-                window, 
-                GRID_COLOR, 
-                (0, y), 
-                (MAP_WIDTH, y)
+            pygame.draw.line(window, GRID_COLOR, (0, y), (MAP_WIDTH, y))
+
+        render_queue = [
+            (
+                RENDER_Z_LEVELS.get(type(entity).__name__, 0),
+                entity.y_pos,
+                entity.x_pos,
+                entity.draw,
+            )
+            for entity in (*self._overlaid_entities.values(), *self.entities.values())
+        ]
+        fire_z = RENDER_Z_LEVELS.get("fire_tile", 0)
+        for fx, fy in self.fire_tiles:
+            render_queue.append(
+                (
+                    fire_z,
+                    fy,
+                    fx,
+                    lambda win, x=fx, y=fy: pygame.draw.rect(
+                        win,
+                        (255, 100, 0),
+                        pygame.Rect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE),
+                    ),
+                )
             )
 
-        # Draw all active fire tiles as orange squares.
-        for fx, fy in self.fire_tiles:
-            rect = pygame.Rect(fx * CELL_SIZE, fy * CELL_SIZE, CELL_SIZE, CELL_SIZE)
-            pygame.draw.rect(window, (255, 100, 0), rect)
-
-        # Draw all entities after the hazard layer so they appear above the map.
-        for entity in self.entities.values():
-            entity.draw(window)
+        # Draw in deterministic (z_index, y, x) order so overlapping tiles never flash.
+        render_queue.sort(key=lambda item: (item[0], item[1], item[2]))
+        for _, _, _, draw_fn in render_queue:
+            draw_fn(window)

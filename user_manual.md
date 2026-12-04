@@ -36,15 +36,18 @@ Click a tab to select it. The Left and Right arrow keys change tabs; Up and Down
 
 ## Planning and Running a Simulation
 
-The simulation board is a 30 by 30 grid. In the **Planning** phase, each unit can be selected and moved along a manually planned route. Objective-bearing units have a marked objective; helicopters do not. Use the arrow keys to add one grid cell at a time to a route. Standard units cannot be planned through blocking walls or barriers, while helicopters can fly over obstacles. No unit can move beyond the edge of the board. The information panel shows the selected unit's speed tier, fuel, proximity radius, planned steps, estimated fuel cost, and objective when applicable.
+When the simulation opens, it automatically saves the current setup JSON to `src/sim_results/` before accepting route-planning input. It includes each rescue vehicle's type and position, its assigned rescue point and straight-line distance, map obstacles, and current fire locations. Once saved, you can edit routes and run the simulation as usual. If the automatic save fails, the screen displays the error and **J** retries the export.
+
+The simulation board is a 30 by 30 grid. In the **Planning** phase, each movable unit has a colored route and a marked objective. Click a unit to select it, then use the arrow keys to add one grid cell at a time to its route. Routes cannot be planned through blocking walls or barriers or beyond the edge of the board. The information panel shows the selected unit's speed tier, fuel, proximity radius, planned steps, estimated fuel cost, and objective.
 
 | Input | Action |
 | --- | --- |
+| J | Retry setup JSON export if the automatic save fails |
 | Left-click a unit | Select that unit for route planning |
 | Arrow keys | Add one step to the selected unit's route |
 | Backspace | Undo the last planned step |
 | C | Clear the selected unit's route |
-| Enter | Start execution |
+| Enter | Start execution after setup export |
 | Space | Toggle pause |
 | R | Reset the current map and simulation |
 | Escape or B | Return to the previous screen |
@@ -93,7 +96,7 @@ The randomized scenario generates a new layout when started from the launcher. R
 
 ## Results and Saved Data
 
-When a run finishes, the board summary reports planned and completed steps, blocked moves, route efficiency, start/end positions, remaining health, fire damage, speed, fuel use, movement cost, proximity, and objective status when applicable. A JSON report is also written automatically to `src/sim_results/` for each completed run. Each report includes the overall outcome and per-unit movement, health, fuel, navigation, and stop-reason details.
+The initial-setup JSON is saved automatically before planning begins. No JSON is generated after the run. When a run finishes, the board summary reports planned and completed steps, blocked moves, route efficiency, start/end positions, remaining health, fire damage, speed, fuel use, movement cost, proximity, and objective status.
 
 Custom mission maps are JSON files in `src/grid_sim/missions/`. Deleting a mission from the launcher removes its saved file.
 

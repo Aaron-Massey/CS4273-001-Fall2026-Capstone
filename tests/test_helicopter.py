@@ -1,10 +1,10 @@
 import pygame
 
-from grid_sim.entities import Helicopter, Movable, Wall
 from grid_sim.config import CELL_SIZE
+from grid_sim.entities import Helicopter, Movable, Wall
 from grid_sim.grid import Grid
-from grid_sim.map_editor import MapEditor, TOOL_HELICOPTER
 from grid_sim.map_data import MapData, MovableSpawnData, ZoneData
+from grid_sim.map_editor import TOOL_HELICOPTER, MapEditor
 from grid_sim.map_runtime import build_runtime_world
 from grid_sim.metrics import Zone
 from grid_sim.sim_export import _overall_outcome, _stop_reason
@@ -161,7 +161,7 @@ def test_helicopter_drop_clears_and_protects_3_by_3_area(monkeypatch):
     grid.add_entity(helicopter)
     grid.add_entity(Water(2, 1))
     for x in range(2, 5):
-        for y in range(0, 3):
+        for y in range(3):
             grid.add_fire(x, y)
     grid.add_fire(1, 1)
     grid.add_fire(5, 1)
@@ -179,7 +179,7 @@ def test_helicopter_drop_clears_and_protects_3_by_3_area(monkeypatch):
     assert helicopter.advance_one_step(grid)
     assert not helicopter.has_water
     for x in range(2, 5):
-        for y in range(0, 3):
+        for y in range(3):
             assert not grid.is_fire(x, y)
             assert (x, y) in grid.fireproof_tiles
     assert grid.is_fire(1, 1)

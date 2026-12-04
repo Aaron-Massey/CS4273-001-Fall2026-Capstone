@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Tuple
 
 import pygame
 
+from .camera import Camera
 from .config import (
     APP_WINDOW_HEIGHT,
     APP_WINDOW_WIDTH,
@@ -20,6 +20,8 @@ from .config import (
     GRID_HEIGHT,
     GRID_WIDTH,
     HUD_PANEL_WIDTH,
+    MAP_HEIGHT,
+    MAP_WIDTH,
     PANEL_ACCENT_COLOR,
     PANEL_BG_COLOR,
     PANEL_DIVIDER_COLOR,
@@ -28,6 +30,7 @@ from .config import (
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
+from .display import ScaledDisplay, get_mouse_pos
 from .entities import Helicopter, Movable, Wall
 from .map_data import MapData, MovableSpawnData, ZoneData, blank_map
 from .map_runtime import build_runtime_world
@@ -97,19 +100,23 @@ class MapEditorResult:
     # Result returned when the editor closes; it tells the app whether to keep editing,
     # test the map, or return to the launcher.
     action: str
-    map_data: Optional[MapData] = None
+    map_data: MapData | None = None
 
 
 class MapEditor:
-    def __init__(self, map_data: Optional[MapData] = None):
+    def __init__(self, map_data: MapData | None = None):
         # Start with the provided map or a default one if no map was selected.
         self.map_data = map_data or load_or_create_default_map()
+        self.camera = Camera()
+        self.map_surface = pygame.Surface((MAP_WIDTH, MAP_HEIGHT))
         self.current_tool = TOOL_WALL
-        self.zone_anchor: Optional[Tuple[int, int]] = None
+        self.zone_anchor: tuple[int, int] | None = None
         self.status = "Editor ready. Save, test, or use Back to return."
-        self.font = None
-        self.small_font = None
-        self.tiny_font = None
+        if not pygame.font.get_init():
+            pygame.font.init()
+        self.font = pygame.font.Font(None, 24)
+        self.small_font = pygame.font.Font(None, 20)
+        self.tiny_font = pygame.font.Font(None, 16)
         self.tool_buttons: list[tuple[pygame.Rect, str]] = []
         self.action_buttons: dict[str, pygame.Rect] = {}
         self._tool_palette_bottom = 0
@@ -131,8 +138,10 @@ class MapEditor:
     def run(self) -> MapEditorResult:
         # Initialize the editor window and game loop.
         pygame.init()
-        window = pygame.display.set_mode((APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT))
-        pygame.display.set_caption("SWORD Map Editor")
+        display = ScaledDisplay(
+            (APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT), "SWORD Map Editor"
+        )
+        window = display.canvas
         self.font = pygame.font.Font(None, 24)
         self.small_font = pygame.font.Font(None, 20)
         self.tiny_font = pygame.font.Font(None, 16)
@@ -140,7 +149,7 @@ class MapEditor:
 
         while True:
             # Handle input, then render the current editor state each frame.
-            for event in pygame.event.get():
+            for event in display.translate_events(pygame.event.get()):
                 if event.type == pygame.QUIT:
                     pygame.quit()
                     return MapEditorResult("cancel", self.map_data)
@@ -177,12 +186,25 @@ class MapEditor:
                         TOOL_DEST_ZONE,
                     ):
                         self._apply_tool(grid_cell)
+            # Allow continuous map scrolling when the save dialog is closed
+            if not self.save_dialog_open:
+                keys = pygame.key.get_pressed()
+                scroll_speed = 3
+
+                if keys[pygame.K_LEFT]:
+                    self.camera.move(-scroll_speed, 0)
+                if keys[pygame.K_RIGHT]:
+                    self.camera.move(scroll_speed, 0)
+                if keys[pygame.K_UP]:
+                    self.camera.move(0, -scroll_speed)
+                if keys[pygame.K_DOWN]:
+                    self.camera.move(0, scroll_speed)
 
             self._render(window)
-            pygame.display.flip()
+            display.present()
             clock.tick(FPS)
 
-    def _handle_keydown(self, key: int) -> Optional[MapEditorResult]:
+    def _handle_keydown(self, key: int) -> MapEditorResult | None:
         # Keyboard shortcuts switch the active editing tool or trigger editor actions.
         if key in TOOL_KEYS:
             self.current_tool = TOOL_KEYS[key]
@@ -196,6 +218,7 @@ class MapEditor:
 
         if key == pygame.K_n:
             self.map_data = blank_map()
+            self.camera.reset()
             self.zone_anchor = None
             self.status = "Started a blank map."
             return None
@@ -217,7 +240,7 @@ class MapEditor:
         if not self.save_description:
             self.save_description = self.map_data.metadata.get("description", "")
 
-    def _handle_save_dialog_event(self, event) -> Optional[MapEditorResult]:
+    def _handle_save_dialog_event(self, event) -> MapEditorResult | None:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 self.save_dialog_open = False
@@ -294,9 +317,7 @@ class MapEditor:
         self.save_dialog_open = False
         self.dialog_error = ""
 
-    def _handle_panel_click(
-        self, mouse_pos: Tuple[int, int]
-    ) -> Optional[MapEditorResult]:
+    def _handle_panel_click(self, mouse_pos: tuple[int, int]) -> MapEditorResult | None:
         back = pygame.Rect(BACK_BUTTON_RECT)
         if back.collidepoint(mouse_pos):
             return MapEditorResult("cancel", self.map_data)
@@ -315,6 +336,7 @@ class MapEditor:
                     return None
                 if action == "blank":
                     self.map_data = blank_map()
+                    self.camera.reset()
                     self.zone_anchor = None
                     self.status = "Started a blank map."
                     return None
@@ -322,16 +344,18 @@ class MapEditor:
                     return MapEditorResult("test", self.map_data)
         return None
 
-    def _mouse_to_grid(self, mouse_pos: Tuple[int, int]) -> Optional[Tuple[int, int]]:
-        if mouse_pos[0] >= WINDOW_WIDTH:
+    def _mouse_to_grid(self, mouse_pos: tuple[int, int]) -> tuple[int, int] | None:
+        if not (0 <= mouse_pos[0] < WINDOW_WIDTH and 0 <= mouse_pos[1] < WINDOW_HEIGHT):
             return None
-        x = mouse_pos[0] // CELL_SIZE
-        y = mouse_pos[1] // CELL_SIZE
+        # Convert visible window coordinates to full map coordinates
+        x = (mouse_pos[0] + self.camera.x) // CELL_SIZE
+        y = (mouse_pos[1] + self.camera.y) // CELL_SIZE
+
         if 0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT:
             return (x, y)
         return None
 
-    def _apply_tool(self, cell: Tuple[int, int]):
+    def _apply_tool(self, cell: tuple[int, int]):
         # Paint the selected terrain or object onto the clicked grid cell.
         if self.current_tool == TOOL_ERASE:
             self._erase_at(cell)
@@ -367,9 +391,7 @@ class MapEditor:
                 else Movable.entity_type
             )
             color = (
-                (0, 170, 100)
-                if movable_type == Helicopter.entity_type
-                else (0, 0, 255)
+                (0, 170, 100) if movable_type == Helicopter.entity_type else (0, 0, 255)
             )
             self.map_data.movables.append(
                 MovableSpawnData(cell[0], cell[1], color, movable_type)
@@ -377,7 +399,7 @@ class MapEditor:
 
         self._dedupe_layers()
 
-    def _apply_zone_tool(self, cell: Tuple[int, int]):
+    def _apply_zone_tool(self, cell: tuple[int, int]):
         if self.zone_anchor is None:
             self.zone_anchor = cell
             self.status = f"Zone anchor set at {cell}. Click a second corner to finish."
@@ -404,7 +426,7 @@ class MapEditor:
         self.zone_anchor = None
         self.status = f"Placed {TOOL_LABELS[self.current_tool]}."
 
-    def _erase_at(self, cell: Tuple[int, int]):
+    def _erase_at(self, cell: tuple[int, int]):
         self._remove_from_static_layers(cell)
         self.map_data.fire = [pos for pos in self.map_data.fire if pos != cell]
         self.map_data.objective_cells = [
@@ -415,7 +437,7 @@ class MapEditor:
         ]
         self.status = f"Erased {cell}."
 
-    def _remove_from_static_layers(self, cell: Tuple[int, int]):
+    def _remove_from_static_layers(self, cell: tuple[int, int]):
         for attr in ("walls", "water", "forest", "barriers"):
             current = getattr(self.map_data, attr)
             setattr(self.map_data, attr, [pos for pos in current if pos != cell])
@@ -434,12 +456,22 @@ class MapEditor:
     def _render(self, window):
         # Draw the editable map and then the side panel that contains tool buttons.
         window.fill(PANEL_BG_COLOR)
-        play_surface = window.subsurface(pygame.Rect(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT))
+        # Draw entire map onto the off-screen surface
+        play_surface = self.map_surface
         play_surface.fill(BG_COLOR)
         runtime = self._build_preview_world()
         self._draw_zones(play_surface, runtime.start_zone, runtime.dest_zone)
         self._draw_objective_cells(play_surface, runtime.objective_cells)
         runtime.grid.draw(play_surface)
+        # Determine which portion of the map is currently visible
+        visible_area = pygame.Rect(
+            self.camera.x,
+            self.camera.y,
+            WINDOW_WIDTH,
+            WINDOW_HEIGHT,
+        )
+        # Display visible portion of the map
+        window.blit(self.map_surface, (0, 0), visible_area)
         self._draw_sidebar(window)
         if self.save_dialog_open:
             self._draw_save_dialog(window)
@@ -477,7 +509,7 @@ class MapEditor:
         self._draw_status_box(window, panel_x + 12, self._action_buttons_bottom + 14)
 
         rect = pygame.Rect(BACK_BUTTON_RECT)
-        hover = rect.collidepoint(pygame.mouse.get_pos())
+        hover = rect.collidepoint(get_mouse_pos())
         pygame.draw.rect(
             window,
             BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
@@ -504,7 +536,7 @@ class MapEditor:
             self.tool_buttons.append((rect, tool))
 
             active = tool == self.current_tool
-            hover = rect.collidepoint(pygame.mouse.get_pos())
+            hover = rect.collidepoint(get_mouse_pos())
             fill = TOOL_ACTIVE if active else (BUTTON_HOVER_COLOR if hover else TOOL_BG)
             pygame.draw.rect(window, fill, rect, border_radius=8)
             border_color = PANEL_ACCENT_COLOR if active else PANEL_DIVIDER_COLOR
@@ -548,7 +580,7 @@ class MapEditor:
                 ACTION_BUTTON_H,
             )
             self.action_buttons[action] = rect
-            hover = rect.collidepoint(pygame.mouse.get_pos())
+            hover = rect.collidepoint(get_mouse_pos())
             pygame.draw.rect(
                 window,
                 BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
@@ -578,6 +610,7 @@ class MapEditor:
         lines = [
             "Left click paints. Right click erases.",
             "Start/Dest zone: click two corners.",
+            "Arrow keys: scroll map.",
             self.status,
         ]
         yy = rect.y + 34
@@ -721,13 +754,13 @@ class MapEditor:
 
 
 def _draw_modal_button(window, font, rect, label):
-    hover = rect.collidepoint(pygame.mouse.get_pos())
+    hover = rect.collidepoint(get_mouse_pos())
     pygame.draw.rect(window, BTN_HOVER if hover else BTN_BG, rect, border_radius=6)
     pygame.draw.rect(window, MODAL_BORDER, rect, 1, border_radius=6)
     surf = font.render(label, True, BTN_TEXT)
     window.blit(surf, surf.get_rect(center=rect.center))
 
 
-def run_map_editor(initial_map: Optional[MapData] = None) -> MapEditorResult:
+def run_map_editor(initial_map: MapData | None = None) -> MapEditorResult:
     editor = MapEditor(initial_map)
     return editor.run()
