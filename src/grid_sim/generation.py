@@ -8,11 +8,26 @@ minimal path is carved to restore it.
 Link: https://github.com/pvigier/perlin-numpy
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
+
 from perlin_numpy import generate_fractal_noise_2d
 
-from .astar import astar_for_grid
+from .astar import (
+    astar_for_grid,
+    has_enough_fuel_for_path,
+    has_enough_health_for_path,
+)
 from .config import GRID_HEIGHT, GRID_WIDTH
 from .entities import Wall
+
+if TYPE_CHECKING:
+    from .entities import Movable
+    from .grid import Grid
+
+MapValidator = Callable[["Grid", Sequence["Movable"]], bool]
 
 # Base resolution — lower = larger blobs, higher = finer detail.
 NOISE_RES = (4, 4)
@@ -148,7 +163,7 @@ def generate_walls(grid, start_zone, dest_zone, entity_positions):
 
 
 def has_valid_paths_for_vehicles(grid, movables, fallback_goal=None) -> bool:
-    """Return True if every vehicle requiring a destination has an A* path to it."""
+    """Return True if every vehicle requiring a destination has a reachable, fuel-feasible A* path."""
     for movable in movables:
         if not getattr(movable, "requires_destination", True):
             continue
@@ -157,6 +172,25 @@ def has_valid_paths_for_vehicles(grid, movables, fallback_goal=None) -> bool:
         if goal is None:
             return False
         start = (movable.x_pos, movable.y_pos)
-        if astar_for_grid(grid, start, goal, vehicle=movable) is None:
+        path = astar_for_grid(grid, start, goal, vehicle=movable)
+        if path is None:
+            path = astar_for_grid(grid, start, goal, vehicle=movable, allow_fire=True)
+        if (
+            path is None
+            or not has_enough_fuel_for_path(grid, path, movable)
+            or not has_enough_health_for_path(grid, path, movable)
+        ):
             return False
     return True
+
+
+DEFAULT_MAP_VALIDATORS: tuple[MapValidator, ...] = (has_valid_paths_for_vehicles,)
+
+
+def validate_map(
+    grid: Grid,
+    movables: Sequence[Movable],
+    validators: Sequence[MapValidator] = DEFAULT_MAP_VALIDATORS,
+) -> bool:
+    """Run all configured map validator strategies against the generated world."""
+    return all(validator(grid, movables) for validator in validators)
