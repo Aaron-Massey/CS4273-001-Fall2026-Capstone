@@ -56,3 +56,6 @@ exclude_lines = [
 [[tool.mypy.overrides]]
 module = "perlin_numpy.*"
 ignore_missing_imports = true
+
+[tool.ruff.lint]
+ignore = ["EXE002"]
