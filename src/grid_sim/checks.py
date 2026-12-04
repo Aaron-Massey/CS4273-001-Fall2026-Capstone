@@ -12,44 +12,93 @@ def _strip_ansi(text: str) -> str:
     return _ANSI_ESCAPE_RE.sub("", text)
 
 
+_STEP_LABELS = {
+    "Ruff Lint": "`ruff check .`",
+    "Ruff Format": "`ruff format --check .`",
+    "Mypy": "`mypy src/ --ignore-missing-imports`",
+    "Pytest": "`pytest -v`",
+}
+
+
 def _summarize_output(name: str, output: str, returncode: int) -> str:
     clean = _strip_ansi(output)
     lines = [line.strip() for line in clean.splitlines() if line.strip()]
 
     if name == "Ruff Lint":
         for line in reversed(lines):
-            if "All checks passed" in line or line.startswith("Found "):
-                return line
+            if "All checks passed" in line:
+                return "0 errors"
+            match = re.match(r"Found (\d+) error", line)
+            if match:
+                count = int(match.group(1))
+                return f"{count} {'error' if count == 1 else 'errors'}"
     elif name == "Ruff Format":
+        reformatted = 0
+        unchanged = 0
         for line in reversed(lines):
-            if (
-                "already formatted" in line
-                or "would be reformatted" in line
-                or "reformatted" in line
-            ):
-                return line
+            both = re.match(
+                r"(\d+) files? (?:would be )?reformatted,\s*(\d+) files? (?:already formatted|left unchanged)",
+                line,
+            )
+            if both:
+                reformatted = int(both.group(1))
+                unchanged = int(both.group(2))
+                total = reformatted + unchanged
+                return f"{unchanged}/{total} files formatted"
+            single = re.match(
+                r"(\d+) files? (?:already formatted|left unchanged)", line
+            )
+            if single:
+                total = int(single.group(1))
+                return f"{total}/{total} files formatted"
     elif name == "Mypy":
         for line in reversed(lines):
-            if line.startswith(("Success:", "Found ")):
-                return line
+            ok = re.match(r"Success: no issues found in (\d+) source files?", line)
+            if ok:
+                return f"0 errors ({ok.group(1)} source files checked)"
+            err = re.match(
+                r"Found (\d+) errors? in \d+ files? \(checked (\d+) source files?\)",
+                line,
+            )
+            if err:
+                count = int(err.group(1))
+                noun = "error" if count == 1 else "errors"
+                return f"{count} {noun} ({err.group(2)} source files checked)"
     elif name == "Pytest":
-        summary = ""
+        summary_line = ""
         coverage_pct = ""
         for line in reversed(lines):
-            if not summary:
+            if not summary_line:
                 match = re.search(r"=+\s*(.+?)\s*=+$", line)
                 if match and any(
                     word in match.group(1) for word in ("passed", "failed", "error")
                 ):
-                    summary = match.group(1)
+                    summary_line = match.group(1)
             if not coverage_pct and line.startswith("TOTAL "):
                 cov_match = re.search(r"(\d+%)$", line)
                 if cov_match:
                     coverage_pct = cov_match.group(1)
-        if summary and coverage_pct:
-            return f"{summary} (coverage: {coverage_pct})"
-        if summary:
-            return summary
+        if summary_line:
+            passed = (
+                int(m.group(1))
+                if (m := re.search(r"(\d+) passed", summary_line))
+                else 0
+            )
+            failed = (
+                int(m.group(1))
+                if (m := re.search(r"(\d+) failed", summary_line))
+                else 0
+            )
+            errors = (
+                int(m.group(1)) if (m := re.search(r"(\d+) error", summary_line)) else 0
+            )
+            total = passed + failed + errors
+            parts = [f"{passed}/{total} passed", f"{failed} failed"]
+            if errors:
+                parts.append(f"{errors} errors")
+            if coverage_pct:
+                parts.append(f"Coverage: {coverage_pct}")
+            return ", ".join(parts)
 
     return "passed" if returncode == 0 else f"failed (exit code {returncode})"
 
@@ -149,12 +198,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if code != 0 and args.fail_fast:
             break
 
-    print("\n" + "=" * 50)
-    print("Check Summary")
-    print("=" * 50)
+    print("\n## Testing (`uv run check`)")
     for name, code, summary in results:
         mark = "x" if code == 0 else " "
-        print(f"- [{mark}] {name}: {summary}")
+        label = _STEP_LABELS.get(name, name)
+        print(f"- [{mark}] {label}: {summary}")
 
     if args.html and not args.fast:
         print("HTML coverage report: htmlcov/index.html")
