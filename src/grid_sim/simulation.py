@@ -295,7 +295,18 @@ class SimulationManager:
                 or not hasattr(movable, "metrics")
                 or movable.metrics is None
             ):
-                movable.metrics = random_entity_metrics()
+                if isinstance(movable, Helicopter):
+                    movable.metrics = random_entity_metrics(
+                        fuel_range=(400.0, 400.0), speed_tier="fast"
+                    )
+                else:
+                    movable.metrics = random_entity_metrics()
+
+            if isinstance(movable, Helicopter):
+                movable.vehicle_type = "Helicopter"
+                movable.metrics.max_fuel = 400.0
+                movable.metrics.fuel = min(movable.metrics.fuel, 400.0)
+                movable.metrics.speed_tier = "fast"
 
             movable.metrics.destination_zone = self.dest_zone
             if movable.requires_destination:

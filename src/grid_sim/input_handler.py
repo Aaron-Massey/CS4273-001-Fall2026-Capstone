@@ -23,6 +23,13 @@ class InputHandler:
                 self._handle_keydown(event.key)
                 continue
 
+            if event.type == pygame.MOUSEWHEEL:
+                if pygame.mouse.get_pos()[0] >= WINDOW_WIDTH:
+                    self.simulation.hud_scroll = max(
+                        0, getattr(self.simulation, "hud_scroll", 0) - event.y * 48
+                    )
+                continue
+
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 # Left click is used for selecting entities and HUD interactions.
                 self._handle_left_click(event.pos)

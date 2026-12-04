@@ -13,6 +13,8 @@ RESCUE_VEHICLE_TYPES = (
     "Search and Rescue Truck",
 )
 
+FIRE_DAMAGE_MULTIPLIER = 1.20
+
 
 class Entity:
     """Base class for any object placed on the simulation grid."""
@@ -247,14 +249,14 @@ class Movable(Entity):
             self.time_in_fire += 1
             self.exposure_ticks += 1
             multiplier = min(1 + 0.25 * (self.exposure_ticks - 1), 2.0)
-            damage = 10 * multiplier
+            damage = 10 * FIRE_DAMAGE_MULTIPLIER * multiplier
 
         elif near_fire:
             # Nearby flames still cause damage but less than direct contact.
             self.time_near_fire += 1
             self.exposure_ticks += 1
             multiplier = min(1 + 0.25 * (self.exposure_ticks - 1), 2.0)
-            damage = 3 * multiplier
+            damage = 3 * FIRE_DAMAGE_MULTIPLIER * multiplier
 
         else:
             # Once the entity reaches a safe tile, the fire exposure counter resets.
@@ -294,6 +296,7 @@ class Helicopter(Movable):
     def __init__(self, color, x_pos, y_pos):
         self.drop_points = set()
         super().__init__(color, x_pos, y_pos)
+        self.vehicle_type = "Helicopter"
         self.has_water = False
         self._water_pickup_pending = False
 
