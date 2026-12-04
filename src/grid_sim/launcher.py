@@ -5,9 +5,9 @@ from pathlib import Path
 import pygame
 
 from .config import FPS, WINDOW_HEIGHT, WINDOW_WIDTH
+from .display import ScaledDisplay, get_mouse_pos
 from .launcher_theme import DARK, LIGHT
 from .manual_view import draw_manual
-from .display import ScaledDisplay, get_mouse_pos
 from .map_data import MapData
 from .map_storage import (
     delete_custom_mission,
@@ -558,7 +558,7 @@ def launch(editor_map: MapData | None = None):
             _draw_confirmation(window, state, fonts)
         display.present()
         for event in display.translate_events(pygame.event.get()):
-          command = None
+            command = None
             if event.type == pygame.QUIT:
                 command = ("quit", None)
             elif state.manual_open:
