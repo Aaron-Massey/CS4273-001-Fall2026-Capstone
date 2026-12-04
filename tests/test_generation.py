@@ -1,5 +1,6 @@
 import pytest
 
+from grid_sim.dev_mode import is_dev_mode, set_dev_mode
 from grid_sim.entities import Helicopter, Movable, Wall
 from grid_sim.generation import (
     _carve_zone,
@@ -162,3 +163,28 @@ def test_build_random_world_raises_when_astar_validation_always_fails(
 
     with pytest.raises(RuntimeError, match="reachable destinations"):
         SimulationManager()
+
+
+def test_build_random_world_logs_rejection_only_in_dev_mode(
+    headless_pygame, monkeypatch, capsys
+):
+    results = iter([False, True])
+    monkeypatch.setattr(
+        "grid_sim.simulation.validate_map",
+        lambda _grid, _movables: next(results),
+    )
+
+    prev = is_dev_mode()
+    try:
+        set_dev_mode(True)
+        SimulationManager()
+        out = capsys.readouterr().out
+        assert "[MAPGEN] Rejected generated map on attempt 1/" in out
+        assert "[MAPGEN] grid: Grid(" in out
+
+        results = iter([False, True])
+        set_dev_mode(False)
+        SimulationManager()
+        assert capsys.readouterr().out == ""
+    finally:
+        set_dev_mode(prev)
