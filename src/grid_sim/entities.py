@@ -294,6 +294,7 @@ class Helicopter(Movable):
     def __init__(self, color, x_pos, y_pos):
         self.drop_points = set()
         super().__init__(color, x_pos, y_pos)
+        self.vehicle_type = "Helicopter"
         self.has_water = False
         self._water_pickup_pending = False
 
