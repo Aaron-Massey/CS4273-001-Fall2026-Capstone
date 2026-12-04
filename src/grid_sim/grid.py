@@ -144,17 +144,20 @@ class Grid:
                 self.add_entity(Wall(x, y))
                 placed += 1
 
-    def rand_gen_water(self, body_count=3, min_body_size=4, max_body_size=10):
+    def rand_gen_water(self, body_count=None, min_body_size=4, max_body_size=50):
         """
         Generate natural-looking water bodies using a flood-fill approach.
         Each body starts at a random seed and grows outward, producing
         organic pond/river shapes rather than uniform rectangles.
 
         Args:
-            body_count: number of distinct water bodies to generate
+            body_count: number of distinct water bodies to generate (3-7 by default)
             min_body_size: minimum tiles per body
             max_body_size: maximum tiles per body
         """
+        if body_count is None:
+            body_count = random.randint(3, 7)
+
         for _ in range(body_count):
             # Pick a seed cell that is not already occupied.
             attempts = 0

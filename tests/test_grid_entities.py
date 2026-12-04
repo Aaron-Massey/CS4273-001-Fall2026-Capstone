@@ -1,3 +1,5 @@
+import random
+
 from grid_sim.entities import Helicopter, Movable, Wall
 from grid_sim.grid import Grid
 from grid_sim.terrain import Barrier, Forest, Water
@@ -76,3 +78,33 @@ def test_terrain_modifiers_and_barrier_detection():
     assert grid.is_forest(2, 1)
     assert grid.get_terrain_modifier(2, 1) == Forest.COST_MULTIPLIER
     assert grid.is_blocked(3, 1)
+
+
+def test_random_water_bodies_can_exceed_the_previous_size_limit(monkeypatch):
+    grid = Grid()
+    monkeypatch.setattr("grid_sim.grid.random.randint", lambda lower, upper: upper)
+    monkeypatch.setattr("grid_sim.grid.random.shuffle", lambda items: None)
+    monkeypatch.setattr("grid_sim.grid.random.random", lambda: 0.0)
+
+    grid.rand_gen_water(body_count=1)
+
+    water_cells = [
+        cell for cell, entity in grid.entities.items() if isinstance(entity, Water)
+    ]
+    assert len(water_cells) > 10
+
+
+def test_random_water_body_count_defaults_to_three_through_seven(monkeypatch):
+    grid = Grid()
+    randint = random.randint
+    requested_ranges = []
+
+    def record_randint(lower, upper):
+        requested_ranges.append((lower, upper))
+        return randint(lower, upper)
+
+    monkeypatch.setattr("grid_sim.grid.random.randint", record_randint)
+
+    grid.rand_gen_water()
+
+    assert requested_ranges[0] == (3, 7)
