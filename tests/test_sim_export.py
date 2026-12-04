@@ -97,7 +97,7 @@ def test_setup_must_be_exported_before_planning_or_starting():
     simulation.start.assert_called_once_with()
 
 
-def test_game_exports_setup_automatically_before_input(monkeypatch):
+def test_game_exports_setup_automatically_before_input(headless_pygame, monkeypatch):
     game_module = importlib.import_module("grid_sim.game")
     calls = []
     simulation = SimpleNamespace(
@@ -134,13 +134,6 @@ def test_game_exports_setup_automatically_before_input(monkeypatch):
         def render(self, _simulation):
             pass
 
-    monkeypatch.setattr(game_module.pygame, "init", lambda: None)
-    monkeypatch.setattr(game_module.pygame.display, "set_mode", lambda _size: object())
-    monkeypatch.setattr(
-        game_module.pygame.display, "set_caption", lambda _caption: None
-    )
-    monkeypatch.setattr(game_module.pygame.display, "flip", lambda: None)
-    monkeypatch.setattr(game_module.pygame, "quit", lambda: None)
     monkeypatch.setattr(game_module.pygame.event, "get", list)
     monkeypatch.setattr(game_module.pygame.time, "get_ticks", lambda: 0)
     monkeypatch.setattr(

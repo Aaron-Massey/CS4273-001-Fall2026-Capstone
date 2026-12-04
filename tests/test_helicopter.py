@@ -26,6 +26,64 @@ def test_randomized_spawn_includes_one_helicopter():
     assert len({(m.x_pos, m.y_pos) for m in simulation.movables}) == 3
 
 
+def test_randomized_vehicle_objectives_are_scattered_around_the_map():
+    simulation = SimulationManager()
+    objective_cells = simulation.objective_cells
+
+    assert len(objective_cells) == 2
+    assert len(set(objective_cells)) == 2
+    start_zone = simulation.start_zone
+    assert all(
+        max(start_zone.x - x, 0, x - (start_zone.x + start_zone.width - 1))
+        + max(start_zone.y - y, 0, y - (start_zone.y + start_zone.height - 1))
+        >= 15
+        for x, y in objective_cells
+    )
+    assert (
+        abs(objective_cells[0][0] - objective_cells[1][0])
+        + abs(objective_cells[0][1] - objective_cells[1][1])
+        >= 30 // 3
+    )
+    assert all(
+        not simulation.grid.is_blocked(x, y) and not simulation.grid.is_fire(x, y)
+        for x, y in objective_cells
+    )
+    assert {
+        movable.metrics.objective_cell
+        for movable in simulation.movables
+        if movable.requires_destination
+    } == set(objective_cells)
+    assert all(
+        movable.metrics.objective_cell is None
+        for movable in simulation.movables
+        if not movable.requires_destination
+    )
+
+    simulation.load_map(simulation.source_map_data)
+    assert set(objective_cells).issubset(simulation.grid.objective_cells)
+    assert all(not simulation.grid.is_fire(x, y) for x, y in objective_cells)
+    assert {
+        movable.metrics.objective_cell
+        for movable in simulation.movables
+        if movable.requires_destination
+    } == set(objective_cells)
+
+
+def test_helicopter_has_fixed_name_fastest_speed_and_maximum_fuel():
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    simulation = SimulationManager.__new__(SimulationManager)
+    simulation.movables = [helicopter]
+    simulation.dest_zone = Zone("Objective", 8, 8, 2, 2)
+    simulation.objective_cells = []
+
+    simulation._assign_objectives_and_metrics(randomize_metrics=False)
+
+    assert helicopter.vehicle_type == "Helicopter"
+    assert helicopter.metrics.speed_tier == "fast"
+    assert helicopter.metrics.max_fuel == 400.0
+    assert helicopter.metrics.fuel == 400.0
+
+
 def _map_with_helicopter():
     return MapData(
         movables=[MovableSpawnData(1, 1, (0, 170, 100), "helicopter")],
@@ -206,6 +264,30 @@ def test_helicopter_is_immune_to_fire_damage():
     assert helicopter.time_in_fire == 0
     assert helicopter.time_near_fire == 0
     assert not helicopter.destroyed
+
+
+def test_ground_vehicle_takes_20_percent_more_direct_fire_damage():
+    grid = Grid()
+    vehicle = Movable((0, 0, 255), 1, 1)
+    grid.add_entity(vehicle)
+    grid.add_fire(1, 1)
+
+    vehicle.apply_fire_damage(grid)
+
+    assert vehicle.health == 88.0
+    assert vehicle.fire_damage_taken == 12.0
+
+
+def test_ground_vehicle_takes_20_percent_more_adjacent_fire_damage():
+    grid = Grid()
+    vehicle = Movable((0, 0, 255), 1, 1)
+    grid.add_entity(vehicle)
+    grid.add_fire(2, 1)
+
+    vehicle.apply_fire_damage(grid)
+
+    assert abs(vehicle.health - 96.4) < 1e-9
+    assert abs(vehicle.fire_damage_taken - 3.6) < 1e-9
 
 
 def test_map_editor_can_place_a_helicopter_spawn():

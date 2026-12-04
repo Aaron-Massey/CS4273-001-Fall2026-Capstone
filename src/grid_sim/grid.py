@@ -10,6 +10,9 @@ from .terrain import Barrier, Forest, Water
 class Grid:
     """Represents the world map and the fire/terrain state for the simulation."""
 
+    FIRE_SPREAD_CHANCE = 0.35
+    FOREST_IGNITION_CHANCE = 0.8
+
     def __init__(self):
         # Maps grid coordinate tuples to entities occupying that tile.
         self.entities = {}  # {(x, y): entity}
@@ -144,17 +147,20 @@ class Grid:
                 self.add_entity(Wall(x, y))
                 placed += 1
 
-    def rand_gen_water(self, body_count=3, min_body_size=4, max_body_size=10):
+    def rand_gen_water(self, body_count=None, min_body_size=4, max_body_size=40):
         """
         Generate natural-looking water bodies using a flood-fill approach.
         Each body starts at a random seed and grows outward, producing
         organic pond/river shapes rather than uniform rectangles.
 
         Args:
-            body_count: number of distinct water bodies to generate
+            body_count: number of distinct water bodies to generate (3-7 by default)
             min_body_size: minimum tiles per body
             max_body_size: maximum tiles per body
         """
+        if body_count is None:
+            body_count = random.randint(3, 7)
+
         for _ in range(body_count):
             # Pick a seed cell that is not already occupied.
             attempts = 0
@@ -189,12 +195,13 @@ class Grid:
                     if (nx, ny) not in placed and random.random() < 0.7:
                         frontier.append((nx, ny))
 
-    def rand_gen_barriers(self, count=15):
+    def rand_gen_barriers(self, count=None):
         """
-        Generate barrier clusters (rubble, collapsed structures).
-        Barriers form small tight groups of 2-4 tiles.
+        Generate 5-10 barrier clusters by default (rubble, collapsed structures).
+        Barriers form small tight groups of 2-4 tiles. Explicit counts retain
+        their previous scaling behavior.
         """
-        clusters = max(1, count // 3)
+        clusters = random.randint(5, 10) if count is None else max(1, count // 3)
 
         for _ in range(clusters):
             attempts = 0
@@ -221,12 +228,15 @@ class Grid:
                 ):
                     self.add_entity(Barrier(bx, by))
 
-    def rand_gen_forest(self, patch_count=4, min_patch_size=6, max_patch_size=14):
+    def rand_gen_forest(self, patch_count=None, min_patch_size=6, max_patch_size=50):
         """
         Generate forest patches using organic growth similar to water bodies.
         Forest is passable but costs extra fuel, so patches should be large
         enough that routing through vs around is a meaningful decision.
         """
+        if patch_count is None:
+            patch_count = random.randint(4, 8)
+
         for _ in range(patch_count):
             attempts = 0
             while attempts < 100:
@@ -260,9 +270,16 @@ class Grid:
                         frontier.append((nx, ny))
 
     def rand_gen_fire(
-        self, movables, cluster_count=2, min_cluster_distance=6, min_entity_distance=6
+        self,
+        movables,
+        cluster_count=None,
+        min_cluster_distance=6,
+        min_entity_distance=6,
     ):
         # Create clustered fire hazards away from starting entity positions.
+        if cluster_count is None:
+            cluster_count = random.randint(2, 7)
+
         centers = []
 
         for _ in range(cluster_count):
@@ -313,7 +330,7 @@ class Grid:
         new_fire_tiles = set(self.fire_tiles)
         directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
         for fx, fy in list(self.fire_tiles):
-            if random.random() > 0.35:
+            if random.random() > self.FIRE_SPREAD_CHANCE:
                 continue
 
             dx, dy = random.choice(directions)
@@ -333,7 +350,7 @@ class Grid:
 
             # Forest catches fire more easily than open ground.
             if self.is_forest(nx, ny):
-                if random.random() < 0.8:  # 80% chance to catch forest on fire
+                if random.random() < self.FOREST_IGNITION_CHANCE:
                     new_fire_tiles.add((nx, ny))
             else:
                 new_fire_tiles.add((nx, ny))
