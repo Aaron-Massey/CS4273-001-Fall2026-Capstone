@@ -7,6 +7,7 @@ import pygame
 from .config import FPS, WINDOW_HEIGHT, WINDOW_WIDTH
 from .launcher_theme import DARK, LIGHT
 from .manual_view import draw_manual
+from .display import ScaledDisplay, get_mouse_pos
 from .map_data import MapData
 from .map_storage import (
     delete_custom_mission,
@@ -126,7 +127,7 @@ def _button(
     clip=None,
 ):
     t = state.theme
-    hover = rect.collidepoint(pygame.mouse.get_pos())
+    hover = rect.collidepoint(get_mouse_pos())
     fill = t.accent if primary else t.hover if hover or active else t.card
     color = t.background if primary else t.danger if danger else t.text
     pygame.draw.rect(window, fill, rect, border_radius=8)
@@ -533,8 +534,8 @@ def _handle_command(state, command, editor_map):
 
 def launch(editor_map: MapData | None = None):
     pygame.init()
-    window = pygame.display.set_mode((TOTAL_W, TOTAL_H))
-    pygame.display.set_caption("SWORD | Simulation Platform")
+    display = ScaledDisplay((TOTAL_W, TOTAL_H), "SWORD | Simulation Platform")
+    window = display.canvas
     fonts = {
         "title": _font(25, True),
         "heading": _font(19, True),
@@ -555,9 +556,9 @@ def launch(editor_map: MapData | None = None):
             draw_manual(window, state, fonts, _button)
         elif state.pending_delete is not None:
             _draw_confirmation(window, state, fonts)
-        pygame.display.flip()
-        for event in pygame.event.get():
-            command = None
+        display.present()
+        for event in display.translate_events(pygame.event.get()):
+          command = None
             if event.type == pygame.QUIT:
                 command = ("quit", None)
             elif state.manual_open:
