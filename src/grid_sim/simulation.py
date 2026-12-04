@@ -234,7 +234,7 @@ class SimulationManager:
 
         return open_cells[: len(self.movables)]
 
-    def _build_random_objective_cells(self) -> List[Tuple[int, int]]:
+    def _build_random_objective_cells(self) -> list[tuple[int, int]]:
         # Pick distinct goals across the map, away from the starting area and vehicles.
         goal_count = sum(movable.requires_destination for movable in self.movables)
         if goal_count == 0:
