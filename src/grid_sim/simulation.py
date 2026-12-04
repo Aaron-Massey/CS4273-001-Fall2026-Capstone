@@ -7,7 +7,7 @@ import pygame
 from .camera import Camera
 from .config import BACK_BUTTON_RECT, GRID_HEIGHT, GRID_WIDTH
 from .entities import Helicopter, Movable
-from .generation import generate_walls, has_valid_paths_for_vehicles
+from .generation import generate_walls, validate_map
 from .grid import Grid
 from .map_data import MapData, MovableSpawnData, ZoneData
 from .map_runtime import build_runtime_world
@@ -111,7 +111,7 @@ class SimulationManager:
                 min_cluster_distance=8,
                 min_entity_distance=7,
             )
-            if has_valid_paths_for_vehicles(self.grid, self.movables):
+            if validate_map(self.grid, self.movables):
                 self.initial_fire_positions = list(self.grid.fire_tiles)
                 # Preserve the generated layout so it can be exported or referenced by results.
                 self.source_map_data = self.export_map_data(name="randomized")
