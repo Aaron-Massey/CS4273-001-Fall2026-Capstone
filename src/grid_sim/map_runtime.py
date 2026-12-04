@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Tuple
 
 from .entities import Helicopter, Movable, Wall
 from .grid import Grid
@@ -14,11 +13,11 @@ from .terrain import Barrier, Forest, Water
 class RuntimeWorld:
     # Runtime representation of a map used by the simulation loop.
     grid: Grid
-    movables: List[Movable]
+    movables: list[Movable]
     start_zone: Zone
     dest_zone: Zone
-    objective_cells: List[Tuple[int, int]]
-    initial_fire_positions: List[Tuple[int, int]]
+    objective_cells: list[tuple[int, int]]
+    initial_fire_positions: list[tuple[int, int]]
 
 
 # Map data terrain fields are converted into runtime entity classes here.
@@ -64,7 +63,7 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
                 grid.add_entity(entity_cls(x, y))
 
     # Spawn all moveable actors and place them on the grid.
-    movables: List[Movable] = []
+    movables: list[Movable] = []
     for movable_data in map_data.movables:
         grid.entities.pop((movable_data.x, movable_data.y), None)
         movable_class = (
@@ -72,9 +71,7 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
             if movable_data.entity_type == Helicopter.entity_type
             else Movable
         )
-        movable = movable_class(
-            movable_data.color, movable_data.x, movable_data.y
-        )
+        movable = movable_class(movable_data.color, movable_data.x, movable_data.y)
         movables.append(movable)
         grid.add_entity(movable)
 
@@ -87,7 +84,7 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
     grid.objective_cells = set(dest_zone.all_cells()) | set(objective_cells)
 
     # Add fire hazards to the map while excluding objective cells.
-    fire_positions: List[Tuple[int, int]] = []
+    fire_positions: list[tuple[int, int]] = []
     for x, y in map_data.fire:
         if (x, y) in grid.objective_cells:
             continue

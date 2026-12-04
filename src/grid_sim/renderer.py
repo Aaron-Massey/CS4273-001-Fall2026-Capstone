@@ -12,16 +12,16 @@ from .config import (
     BUTTON_TEXT_COLOR,
     CELL_SIZE,
     HUD_PANEL_WIDTH,
+    MAP_HEIGHT,
+    MAP_WIDTH,
     PANEL_ACCENT_COLOR,
     PANEL_BG_COLOR,
     PANEL_DIVIDER_COLOR,
-    PANEL_MUTED_TEXT_COLOR,
     PANEL_TEXT_COLOR,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
-    MAP_WIDTH,
-    MAP_HEIGHT,
 )
+from .display import get_mouse_pos
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 
 
@@ -46,14 +46,15 @@ class SimulationRenderer:
         self._draw_objective_cells(simulation, play_surface)
         simulation.grid.draw(play_surface)
 
+        if simulation.phase == PHASE_PLANNING:
+            self._draw_planning_cursor(simulation, play_surface)
+
         # Proximity is only useful while entities are actively moving.
         if simulation.phase == PHASE_MOVING:
             self._draw_proximity_overlays(simulation, play_surface)
 
         if simulation.phase == PHASE_FINISHED:
-            simulation.stats.draw(
-                play_surface, self.font, getattr(simulation, "_last_export_path", None)
-            )
+            simulation.stats.draw(play_surface, self.font)
 
         # Get the cameras current position on the map
         camera = simulation.camera
@@ -65,7 +66,7 @@ class SimulationRenderer:
             WINDOW_HEIGHT,
         )
         # Display only the visible portion of the full map surface
-        self.window.blit(self.map_surface, (0,0), visible_area)
+        self.window.blit(self.map_surface, (0, 0), visible_area)
 
         self._draw_sidebar_background()
         self._draw_hud(simulation)
@@ -81,6 +82,27 @@ class SimulationRenderer:
             hue = (index * 0.61803398875) % 1.0
             red, green, blue = colorsys.hsv_to_rgb(hue, 0.75, 0.95)
             movable.color = (round(red * 255), round(green * 255), round(blue * 255))
+
+    def _draw_planning_cursor(self, simulation, surface):
+        for movable in simulation.movables:
+            if movable.selected:
+                # Highlight selected vehicle
+                vehicle_rect = pygame.Rect(
+                    movable.x_pos * CELL_SIZE,
+                    movable.y_pos * CELL_SIZE,
+                    CELL_SIZE,
+                    CELL_SIZE,
+                )
+                pygame.draw.rect(surface, (255, 255, 255), vehicle_rect, 3)
+            # Highlight the current planning position until the route is complete
+            if not movable.is_plan_complete():
+                cursor_rect = pygame.Rect(
+                    movable.plan_cursor_x * CELL_SIZE,
+                    movable.plan_cursor_y * CELL_SIZE,
+                    CELL_SIZE,
+                    CELL_SIZE,
+                )
+                pygame.draw.rect(surface, (255, 255, 255), cursor_rect, 3)
 
     def _draw_sidebar_background(self):
         # Separate the HUD from the grid with a fixed-width panel and header.
@@ -98,7 +120,7 @@ class SimulationRenderer:
     def _draw_back_button(self, simulation):
         # Highlight the navigation button under the mouse and label its current destination.
         rect = pygame.Rect(BACK_BUTTON_RECT)
-        hover = rect.collidepoint(pygame.mouse.get_pos())
+        hover = rect.collidepoint(get_mouse_pos())
         pygame.draw.rect(
             self.window,
             BUTTON_HOVER_COLOR if hover else BUTTON_BG_COLOR,
@@ -175,9 +197,23 @@ class SimulationRenderer:
 
     def _draw_planning_hud(self, simulation):
         # Show planning controls and detailed metrics for whichever entities are selected.
+        if not simulation.setup_exported:
+            lines = [
+                "PHASE: SETUP",
+                "Setup JSON export failed.",
+                "Press J to retry the export.",
+                "Use the Back button below to return.",
+            ]
+            export_error = getattr(simulation, "_setup_export_error", None)
+            if export_error:
+                lines.append(f"Save error: {export_error}")
+            self._render_lines(lines, x=WINDOW_WIDTH + 12, y=54)
+            return
+
         lines = [
             "PHASE: PLANNING",
-            "Click a unit to select it.",
+            "Click a blue square to select it.",
+            "Setup JSON saved to src/sim_results.",
             "Arrow keys: plan path",
             "Click a helicopter path tile to mark a water drop.",
             "Backspace: undo   C: clear",

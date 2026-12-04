@@ -14,10 +14,10 @@ Core concepts:
 import math
 import random
 from dataclasses import dataclass, field
-from typing import List, Tuple, Optional
-import pygame
-from .config import CELL_SIZE
 
+import pygame
+
+from .config import CELL_SIZE
 
 # ──────────────────────────────────────────────
 # SPEED TIERS — defines the fuel/speed tradeoff
@@ -55,7 +55,7 @@ class Zone:
     y: int
     width: int
     height: int
-    color: Tuple[int, int, int] = (60, 60, 80)
+    color: tuple[int, int, int] = (60, 60, 80)
 
     def contains(self, cx: int, cy: int) -> bool:
         # Treat the zone's right and bottom edges as exclusive grid boundaries.
@@ -63,17 +63,17 @@ class Zone:
             self.x <= cx < self.x + self.width and self.y <= cy < self.y + self.height
         )
 
-    def random_point(self) -> Tuple[int, int]:
+    def random_point(self) -> tuple[int, int]:
         """Pick a random cell inside this zone."""
         rx = random.randint(self.x, self.x + self.width - 1)
         ry = random.randint(self.y, self.y + self.height - 1)
         return (rx, ry)
 
-    def center(self) -> Tuple[int, int]:
+    def center(self) -> tuple[int, int]:
         # Return the grid cell at the zone's approximate center.
         return (self.x + self.width // 2, self.y + self.height // 2)
 
-    def all_cells(self) -> List[Tuple[int, int]]:
+    def all_cells(self) -> list[tuple[int, int]]:
         # Expand the rectangular zone into the list of cells it covers.
         cells = []
         for cx in range(self.x, self.x + self.width):
@@ -116,12 +116,12 @@ class EntityMetrics:
     total_fuel_burned: float = 0.0
     total_steps: int = 0
     total_movement_cost: float = 0.0  # normalized cost accumulator
-    detected_entities: List = field(default_factory=list)
+    detected_entities: list = field(default_factory=list)
     ran_out_of_fuel: bool = False
 
     # Destination zone tracking
-    destination_zone: Optional[Zone] = None
-    objective_cell: Optional[Tuple[int, int]] = None
+    destination_zone: Zone | None = None
+    objective_cell: tuple[int, int] | None = None
     reached_destination: bool = False
 
     @property
@@ -201,9 +201,10 @@ class EntityMetrics:
 
 
 def random_entity_metrics(
-    fuel_range: Tuple[float, float] = (150.0, 200.0),
-    proximity_range: Tuple[int, int] = (2, 5),
-    speed_tier: Optional[str] = None,
+    # Increased fuel capacity to accommodate the expanded map
+    fuel_range: tuple[float, float] = (300.0, 400.0),
+    proximity_range: tuple[int, int] = (2, 5),
+    speed_tier: str | None = None,
 ) -> EntityMetrics:
     """
     Generate randomized metrics for an entity.

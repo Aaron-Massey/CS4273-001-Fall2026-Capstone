@@ -1,7 +1,6 @@
-import math
 import sys
-import pygame
 
+import pygame
 
 # Window, timing, and color settings for the prototype.
 WIDTH = 1000

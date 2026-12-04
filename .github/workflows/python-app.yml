@@ -1,0 +1,87 @@
+name: Python Quality & Tests
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Check Tests (Pytest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@main
+        with:
+          enable-cache: true # Cache the dependencies to speed up aciton runtime
+
+      - name: Set up Python
+        run: |
+          uv python install 3.13
+
+      - name: Install Dependencies
+        run: |
+          uv sync --dev --python 3.13
+
+      - name: Run Tests (Pytest)
+        run: |
+          uv run pytest -v
+
+  check-formatting:
+    name: Check formatting (Ruff)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+
+        uses: actions/checkout@v4
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true # Cache the dependencies to speed up aciton runtime
+
+      - name: Set up Python
+        run: |
+          uv python install 3.13
+
+      - name: Install Dependencies
+        run: |
+          uv sync --dev --python 3.13
+
+      - name: Lint and Format Check (Ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+  check-typing:
+    name: Check static-types (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true # Cache the dependencies to speed up aciton runtime
+
+      - name: Set up Python
+        run: |
+          uv python install 3.13
+
+      - name: Install Dependencies
+        run: |
+          uv sync --dev --python 3.13
+
+      - name: Static Type Check (Mypy)
+        run: |
+          # Checks src directory or project root for type errors
+          uv run mypy src/ --ignore-missing-imports
