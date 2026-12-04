@@ -174,16 +174,19 @@ class SimulationRenderer:
 
     def _draw_zone_labels(self, simulation, surface):
         # Draw zone labels above grid terrain/entities so obstacles do not cover the text.
-        start_label = self.font.render(
-            simulation.start_zone.name, True, (200, 200, 220)
-        )
-        surface.blit(
-            start_label,
-            (
-                simulation.start_zone.x * CELL_SIZE + 2,
-                max(2, simulation.start_zone.y * CELL_SIZE - 18),
-            ),
-        )
+        max_x = surface.get_width()
+        for zone in (simulation.start_zone, simulation.dest_zone):
+            if not zone.name:
+                continue
+            label = self.font.render(zone.name, True, (200, 200, 220))
+            outline = self.font.render(zone.name, True, (0, 0, 0))
+            label_x = max(2, min(zone.x * CELL_SIZE + 2, max_x - label.get_width() - 2))
+            label_y = max(2, zone.y * CELL_SIZE - 18)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    if dx != 0 or dy != 0:
+                        surface.blit(outline, (label_x + dx, label_y + dy))
+            surface.blit(label, (label_x, label_y))
 
     def _draw_objective_cells(self, simulation, surface):
         # Mark each assigned objective cell with an inset highlight so it remains visible on terrain.
