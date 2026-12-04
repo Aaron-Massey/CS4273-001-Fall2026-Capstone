@@ -257,7 +257,7 @@ class SimulationManager:
         random.shuffle(candidates)
 
         for min_separation in (GRID_WIDTH // 3, GRID_WIDTH // 6, 0):
-            selected = []
+            selected: list[tuple[int, int]] = []
             for cell in candidates:
                 if all(
                     abs(cell[0] - chosen[0]) + abs(cell[1] - chosen[1])
