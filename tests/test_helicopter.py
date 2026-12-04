@@ -40,14 +40,26 @@ def test_randomized_vehicle_objectives_are_scattered_around_the_map():
         + abs(objective_cells[0][1] - objective_cells[1][1])
         >= 30 // 3
     )
+    assert all(
+        not simulation.grid.is_blocked(x, y) and not simulation.grid.is_fire(x, y)
+        for x, y in objective_cells
+    )
     assert {
         movable.metrics.objective_cell
         for movable in simulation.movables
         if movable.requires_destination
     } == set(objective_cells)
+    assert all(
+        movable.metrics.objective_cell is None
+        for movable in simulation.movables
+        if not movable.requires_destination
+    )
 
     simulation.load_map(simulation.source_map_data)
     assert set(objective_cells).issubset(simulation.grid.objective_cells)
+    assert all(
+        not simulation.grid.is_fire(x, y) for x, y in objective_cells
+    )
     assert {
         movable.metrics.objective_cell
         for movable in simulation.movables
