@@ -201,7 +201,8 @@ class EntityMetrics:
 
 
 def random_entity_metrics(
-    fuel_range: tuple[float, float] = (150.0, 200.0),
+    # Increased fuel capacity to accommodate the expanded map
+    fuel_range: tuple[float, float] = (300.0, 400.0),
     proximity_range: tuple[int, int] = (2, 5),
     speed_tier: str | None = None,
 ) -> EntityMetrics:

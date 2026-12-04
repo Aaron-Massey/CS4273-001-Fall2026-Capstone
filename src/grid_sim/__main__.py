@@ -1,16 +1,36 @@
 # __main__.py
 # This is the application's entry point. It routes the user through the launcher,
 # the simulation screen, and the map editor, depending on the current action.
+import argparse
+from collections.abc import Sequence
+from typing import Any
+
+from .dev_mode import dev_log, set_dev_mode
 from .game import game
 from .launcher import launch
 from .map_editor import run_map_editor
 from .simulation import SimulationManager
 
 
-def main():
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="grid_sim")
+    parser.add_argument(
+        "--dev",
+        action="store_true",
+        help="enable dev mode debug prints and visual overlays",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None):
+    args = parse_args(argv)
+    if args.dev:
+        set_dev_mode(True)
+        dev_log("Dev mode enabled")
+
     # Start in the launcher, with no editor map loaded yet.
-    next_action = {"action": "launcher"}
-    editor_map = None
+    next_action: dict[str, Any] = {"action": "launcher"}
+    editor_map: Any = None
 
     while True:
         action = next_action.get("action")

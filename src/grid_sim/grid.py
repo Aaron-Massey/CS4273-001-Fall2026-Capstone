@@ -10,6 +10,9 @@ from .terrain import Barrier, Forest, Water
 class Grid:
     """Represents the world map and the fire/terrain state for the simulation."""
 
+    FIRE_SPREAD_CHANCE = 0.35
+    FOREST_IGNITION_CHANCE = 0.8
+
     def __init__(self):
         # Maps grid coordinate tuples to entities occupying that tile.
         self.entities = {}  # {(x, y): entity}
@@ -343,7 +346,7 @@ class Grid:
         new_fire_tiles = set(self.fire_tiles)
         directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]
         for fx, fy in list(self.fire_tiles):
-            if random.random() > 0.35:
+            if random.random() > self.FIRE_SPREAD_CHANCE:
                 continue
 
             dx, dy = random.choice(directions)
@@ -363,7 +366,7 @@ class Grid:
 
             # Forest catches fire more easily than open ground.
             if self.is_forest(nx, ny):
-                if random.random() < 0.8:  # 80% chance to catch forest on fire
+                if random.random() < self.FOREST_IGNITION_CHANCE:
                     new_fire_tiles.add((nx, ny))
             else:
                 new_fire_tiles.add((nx, ny))
