@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import grid_sim.map_storage as storage
 from grid_sim.map_data import blank_map
 

@@ -1,6 +1,4 @@
-import pygame
-
-from grid_sim.entities import Entity, Helicopter, Movable, Wall
+from grid_sim.entities import Helicopter, Movable, Wall
 from grid_sim.grid import Grid
 from grid_sim.terrain import Barrier, Forest, Water
 

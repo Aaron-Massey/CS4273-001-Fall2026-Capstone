@@ -1,6 +1,6 @@
+from grid_sim.entities import Helicopter, Movable
 from grid_sim.map_data import MapData, MovableSpawnData, ZoneData, blank_map
 from grid_sim.map_runtime import build_runtime_world
-from grid_sim.entities import Helicopter, Movable
 
 
 def test_map_data_dict_round_trip_preserves_nested_data():
