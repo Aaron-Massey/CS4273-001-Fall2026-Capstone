@@ -26,6 +26,35 @@ def test_randomized_spawn_includes_one_helicopter():
     assert len({(m.x_pos, m.y_pos) for m in simulation.movables}) == 3
 
 
+def test_randomized_vehicle_objectives_are_scattered_around_the_map():
+    simulation = SimulationManager()
+    objective_cells = simulation.objective_cells
+
+    assert len(objective_cells) == 2
+    assert len(set(objective_cells)) == 2
+    assert all(
+        not simulation.start_zone.contains(x, y) for x, y in objective_cells
+    )
+    assert (
+        abs(objective_cells[0][0] - objective_cells[1][0])
+        + abs(objective_cells[0][1] - objective_cells[1][1])
+        >= 30 // 3
+    )
+    assert {
+        movable.metrics.objective_cell
+        for movable in simulation.movables
+        if movable.requires_destination
+    } == set(objective_cells)
+
+    simulation.load_map(simulation.source_map_data)
+    assert set(objective_cells).issubset(simulation.grid.objective_cells)
+    assert {
+        movable.metrics.objective_cell
+        for movable in simulation.movables
+        if movable.requires_destination
+    } == set(objective_cells)
+
+
 def _map_with_helicopter():
     return MapData(
         movables=[MovableSpawnData(1, 1, (0, 170, 100), "helicopter")],

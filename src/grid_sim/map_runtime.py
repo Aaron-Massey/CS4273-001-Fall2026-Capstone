@@ -83,8 +83,8 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
     for cell in objective_cells:
         grid.entities.pop(cell, None)
 
-    # Destination cells are treated as the main objective region for the current scenario.
-    grid.objective_cells = set(dest_zone.all_cells())
+    # Reserve the destination region and any explicit objectives outside it.
+    grid.objective_cells = set(dest_zone.all_cells()) | set(objective_cells)
 
     # Add fire hazards to the map while excluding objective cells.
     fire_positions: List[Tuple[int, int]] = []
