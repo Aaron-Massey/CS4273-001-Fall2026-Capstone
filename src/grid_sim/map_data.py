@@ -83,16 +83,16 @@ def blank_map(name: str = "custom_map") -> MapData:
         name=name,
         start_zone=ZoneData("Start", 1, 1, 4, 4, (40, 80, 120)),
         dest_zone=ZoneData(
-            "Objective", 
-            GRID_WIDTH - 6, 
-            GRID_HEIGHT - 6, 
-            4, 
-            4, 
+            "Objective",
+            GRID_WIDTH - 6,
+            GRID_HEIGHT - 6,
+            4,
+            4,
             (80, 120, 40),
         ),
         movables=[MovableSpawnData(2, 2), MovableSpawnData(3, 2)],
         objective_cells=[
-            (GRID_WIDTH - 5, GRID_HEIGHT - 5), 
+            (GRID_WIDTH - 5, GRID_HEIGHT - 5),
             (GRID_WIDTH - 4, GRID_WIDTH - 4),
         ],
     )
