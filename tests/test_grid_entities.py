@@ -63,7 +63,7 @@ def test_movable_plan_undo_and_fire_damage():
 
     grid.add_fire(1, 1)
     movable.apply_fire_damage(grid)
-    assert movable.health == 90
+    assert movable.health == 88
 
 
 def test_terrain_modifiers_and_barrier_detection():

@@ -17,5 +17,5 @@ Closes #
 - [ ] `ruff check .`: X errors
 - [ ] `ruff format --check .`: X/X files formatted
 - [ ] `mypy src/ --ignore-missing-imports`: X errors (X source files checked)
-- [ ] `pytest -v`: X/X passed, X failed
+- [ ] `pytest -v`: X/X passed, X failed, Coverage: X%
 - [ ] Manually tested with `uv run grid_sim` (if UI/gameplay changed)
