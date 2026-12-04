@@ -267,7 +267,11 @@ class Grid:
                         frontier.append((nx, ny))
 
     def rand_gen_fire(
-        self, movables, cluster_count=None, min_cluster_distance=6, min_entity_distance=6
+        self,
+        movables,
+        cluster_count=None,
+        min_cluster_distance=6,
+        min_entity_distance=6,
     ):
         # Create clustered fire hazards away from starting entity positions.
         if cluster_count is None:
