@@ -29,6 +29,8 @@ class SimulationTiming:
 
 
 class SimulationManager:
+    MIN_OBJECTIVE_DISTANCE_FROM_START = 15
+
     def __init__(self, map_data: MapData | None = None):
         # Initialize shared simulation state before loading either a random or custom world.
         self.grid = Grid()
@@ -244,7 +246,8 @@ class SimulationManager:
             (x, y)
             for x in range(GRID_WIDTH)
             for y in range(GRID_HEIGHT)
-            if not self.start_zone.contains(x, y)
+            if self._distance_from_start_zone((x, y))
+            >= self.MIN_OBJECTIVE_DISTANCE_FROM_START
             and not self.grid.is_blocked(x, y)
             and all(
                 abs(x - movable.x_pos) + abs(y - movable.y_pos) >= GRID_WIDTH // 4
@@ -266,6 +269,20 @@ class SimulationManager:
                         return selected
 
         raise RuntimeError("Not enough open cells to assign randomized objectives.")
+
+    def _distance_from_start_zone(self, cell: tuple[int, int]) -> int:
+        x, y = cell
+        x_gap = max(
+            self.start_zone.x - x,
+            0,
+            x - (self.start_zone.x + self.start_zone.width - 1),
+        )
+        y_gap = max(
+            self.start_zone.y - y,
+            0,
+            y - (self.start_zone.y + self.start_zone.height - 1),
+        )
+        return x_gap + y_gap
 
     def _assign_objectives_and_metrics(self, randomize_metrics: bool):
         # Give each entity a unique objective when possible and reset its mission tracking state.

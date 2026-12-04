@@ -32,8 +32,12 @@ def test_randomized_vehicle_objectives_are_scattered_around_the_map():
 
     assert len(objective_cells) == 2
     assert len(set(objective_cells)) == 2
+    start_zone = simulation.start_zone
     assert all(
-        not simulation.start_zone.contains(x, y) for x, y in objective_cells
+        max(start_zone.x - x, 0, x - (start_zone.x + start_zone.width - 1))
+        + max(start_zone.y - y, 0, y - (start_zone.y + start_zone.height - 1))
+        >= 15
+        for x, y in objective_cells
     )
     assert (
         abs(objective_cells[0][0] - objective_cells[1][0])
