@@ -7,7 +7,7 @@ import pygame
 from .camera import Camera
 from .config import BACK_BUTTON_RECT, GRID_HEIGHT, GRID_WIDTH
 from .entities import Helicopter, Movable
-from .generation import generate_walls
+from .generation import generate_walls, has_valid_paths_for_vehicles
 from .grid import Grid
 from .map_data import MapData, MovableSpawnData, ZoneData
 from .map_runtime import build_runtime_world
@@ -15,6 +15,8 @@ from .metrics import Zone, random_entity_metrics
 from .phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 from .sim_export import export_sim_setup
 from .stats import SimStats
+
+MAX_MAP_GEN_ATTEMPTS = 25
 
 
 @dataclass(frozen=True)
@@ -77,40 +79,47 @@ class SimulationManager:
 
     def _build_random_world(self):
         # Generate terrain, entities, objectives, and initial fire for a new random mission.
-        self.movables = []
-        self.grid = Grid()
-        self.start_zone = Zone(
-            "Start", x=1, y=1, width=4, height=4, color=(40, 80, 120)
+        for _ in range(MAX_MAP_GEN_ATTEMPTS):
+            self.movables = []
+            self.grid = Grid()
+            self.start_zone = Zone(
+                "Start", x=1, y=1, width=4, height=4, color=(40, 80, 120)
+            )
+            self.dest_zone = Zone(
+                "Objective", x=24, y=24, width=4, height=4, color=(80, 120, 40)
+            )
+
+            self._spawn_movables()
+
+            # Generate terrain after spawning entities so walls avoid their starting positions.
+            entity_positions = [(m.x_pos, m.y_pos) for m in self.movables]
+            generate_walls(self.grid, self.start_zone, self.dest_zone, entity_positions)
+            self.grid.rand_gen_water()
+            self.grid.rand_gen_barriers()
+            self.grid.rand_gen_forest()
+
+            self.objective_cells = self._build_objective_cells()
+            # Keep destination cells open so entities can enter the objective zone.
+            for cell in self.dest_zone.all_cells():
+                self.grid.entities.pop(cell, None)
+
+            self._assign_objectives_and_metrics(randomize_metrics=False)
+            self.grid.objective_cells = set(self.dest_zone.all_cells())
+            self.grid.rand_gen_fire(
+                self.movables,
+                cluster_count=2,
+                min_cluster_distance=8,
+                min_entity_distance=7,
+            )
+            if has_valid_paths_for_vehicles(self.grid, self.movables):
+                self.initial_fire_positions = list(self.grid.fire_tiles)
+                # Preserve the generated layout so it can be exported or referenced by results.
+                self.source_map_data = self.export_map_data(name="randomized")
+                return
+
+        raise RuntimeError(
+            "Failed to generate a valid random map with reachable destinations."
         )
-        self.dest_zone = Zone(
-            "Objective", x=24, y=24, width=4, height=4, color=(80, 120, 40)
-        )
-
-        self._spawn_movables()
-
-        # Generate terrain after spawning entities so walls avoid their starting positions.
-        entity_positions = [(m.x_pos, m.y_pos) for m in self.movables]
-        generate_walls(self.grid, self.start_zone, self.dest_zone, entity_positions)
-        self.grid.rand_gen_water()
-        self.grid.rand_gen_barriers()
-        self.grid.rand_gen_forest()
-
-        self.objective_cells = self._build_objective_cells()
-        # Keep destination cells open so entities can enter the objective zone.
-        for cell in self.dest_zone.all_cells():
-            self.grid.entities.pop(cell, None)
-
-        self._assign_objectives_and_metrics(randomize_metrics=False)
-        self.grid.objective_cells = set(self.dest_zone.all_cells())
-        self.grid.rand_gen_fire(
-            self.movables,
-            cluster_count=2,
-            min_cluster_distance=8,
-            min_entity_distance=7,
-        )
-        self.initial_fire_positions = list(self.grid.fire_tiles)
-        # Preserve the generated layout so it can be exported or referenced by results.
-        self.source_map_data = self.export_map_data(name="randomized")
 
     def load_map(self, map_data: MapData):
         # Translate saved map data into the runtime objects used by the simulation.
