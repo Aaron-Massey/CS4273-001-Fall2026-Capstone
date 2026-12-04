@@ -20,8 +20,9 @@ def test_staging_area_label_renders_above_grid_obstacles(headless_pygame):
     window = pygame.Surface((APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT))
     renderer = SimulationRenderer(window)
     grid = Grid()
-    # Place a wall directly above the start zone where the staging area label renders.
+    # Place walls directly above both zones where their labels render.
     grid.add_entity(Wall(2, 1))
+    grid.add_entity(Wall(10, 9))
 
     simulation = SimpleNamespace(
         movables=[],
@@ -44,6 +45,12 @@ def test_staging_area_label_renders_above_grid_obstacles(headless_pygame):
         for y in range(2 * CELL_SIZE - 18, 2 * CELL_SIZE)
     ]
     assert any(max(rgb) > 160 for rgb in label_band_pixels)
+    dest_label_band_pixels = [
+        window.get_at((x, y))[:3]
+        for x in range(10 * CELL_SIZE + 2, 12 * CELL_SIZE)
+        for y in range(10 * CELL_SIZE - 18, 10 * CELL_SIZE)
+    ]
+    assert any(max(rgb) > 160 for rgb in dest_label_band_pixels)
     assert RENDER_Z_LEVELS["Forest"] < RENDER_Z_LEVELS["zone"]
     assert RENDER_Z_LEVELS["Wall"] < RENDER_Z_LEVELS["zone"]
     assert RENDER_Z_LEVELS["zone"] < RENDER_Z_LEVELS["Movable"]
