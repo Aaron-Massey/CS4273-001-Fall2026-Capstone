@@ -22,6 +22,9 @@ def game(simulation=None, return_action="launcher"):
     if simulation is None:
         simulation = SimulationManager()
 
+    # Save the setup before the user can edit routes or start the simulation.
+    simulation.export_initial_setup()
+
     # Remember where the simulation should return after it exits.
     simulation.back_target = return_action
     input_handler = InputHandler(simulation)
