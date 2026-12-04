@@ -250,15 +250,15 @@ class SimulationManager:
             ):
                 if isinstance(movable, Helicopter):
                     movable.metrics = random_entity_metrics(
-                        fuel_range=(200.0, 200.0), speed_tier="fast"
+                        fuel_range=(400.0, 400.0), speed_tier="fast"
                     )
                 else:
                     movable.metrics = random_entity_metrics()
 
             if isinstance(movable, Helicopter):
                 movable.vehicle_type = "Helicopter"
-                movable.metrics.max_fuel = 200.0
-                movable.metrics.fuel = min(movable.metrics.fuel, 200.0)
+                movable.metrics.max_fuel = 400.0
+                movable.metrics.fuel = min(movable.metrics.fuel, 400.0)
                 movable.metrics.speed_tier = "fast"
 
             movable.metrics.destination_zone = self.dest_zone
