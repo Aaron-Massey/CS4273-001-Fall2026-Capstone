@@ -26,6 +26,21 @@ def test_randomized_spawn_includes_one_helicopter():
     assert len({(m.x_pos, m.y_pos) for m in simulation.movables}) == 3
 
 
+def test_helicopter_has_fixed_name_fastest_speed_and_maximum_fuel():
+    helicopter = Helicopter((0, 170, 100), 1, 1)
+    simulation = SimulationManager.__new__(SimulationManager)
+    simulation.movables = [helicopter]
+    simulation.dest_zone = Zone("Objective", 8, 8, 2, 2)
+    simulation.objective_cells = []
+
+    simulation._assign_objectives_and_metrics(randomize_metrics=False)
+
+    assert helicopter.vehicle_type == "Helicopter"
+    assert helicopter.metrics.speed_tier == "fast"
+    assert helicopter.metrics.max_fuel == 200.0
+    assert helicopter.metrics.fuel == 200.0
+
+
 def _map_with_helicopter():
     return MapData(
         movables=[MovableSpawnData(1, 1, (0, 170, 100), "helicopter")],
