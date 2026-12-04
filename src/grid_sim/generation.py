@@ -21,6 +21,7 @@ from .astar import (
     has_enough_health_for_path,
 )
 from .config import GRID_HEIGHT, GRID_WIDTH
+from .dev_mode import dev_inspect, dev_log
 from .entities import Wall
 
 if TYPE_CHECKING:
@@ -138,6 +139,14 @@ def _generate_noise_walls(start_zone, dest_zone, entity_positions):
     for ex, ey in entity_positions:
         reachable = _flood_fill(open_cells, (ex, ey))
         if (dest_cx, dest_cy) not in reachable:
+            dev_log(
+                "Rejected noise walls: (%d, %d) cannot reach (%d, %d)",
+                ex,
+                ey,
+                dest_cx,
+                dest_cy,
+                tag="MAPGEN",
+            )
             return None
 
     return walls
@@ -170,16 +179,24 @@ def has_valid_paths_for_vehicles(grid, movables, fallback_goal=None) -> bool:
         metrics = getattr(movable, "metrics", None)
         goal = getattr(metrics, "objective_cell", None) or fallback_goal
         if goal is None:
+            dev_log("Rejected map: vehicle has no destination", tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
             return False
         start = (movable.x_pos, movable.y_pos)
         path = astar_for_grid(grid, start, goal, vehicle=movable)
         if path is None:
             path = astar_for_grid(grid, start, goal, vehicle=movable, allow_fire=True)
-        if (
-            path is None
-            or not has_enough_fuel_for_path(grid, path, movable)
-            or not has_enough_health_for_path(grid, path, movable)
-        ):
+        if path is None:
+            dev_log("Rejected map: no A* path from %s to %s", start, goal, tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
+            return False
+        if not has_enough_fuel_for_path(grid, path, movable):
+            dev_log("Rejected map: fuel required exceeds vehicle fuel", tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
+            return False
+        if not has_enough_health_for_path(grid, path, movable):
+            dev_log("Rejected map: fire damage exceeds vehicle health", tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
             return False
     return True
 

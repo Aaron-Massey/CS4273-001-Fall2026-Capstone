@@ -6,6 +6,7 @@ import pygame
 
 from .camera import Camera
 from .config import BACK_BUTTON_RECT, GRID_HEIGHT, GRID_WIDTH
+from .dev_mode import dev_inspect, dev_log
 from .entities import Helicopter, Movable
 from .generation import generate_walls, validate_map
 from .grid import Grid
@@ -79,7 +80,7 @@ class SimulationManager:
 
     def _build_random_world(self):
         # Generate terrain, entities, objectives, and initial fire for a new random mission.
-        for _ in range(MAX_MAP_GEN_ATTEMPTS):
+        for attempt in range(1, MAX_MAP_GEN_ATTEMPTS + 1):
             self.movables = []
             self.grid = Grid()
             self.start_zone = Zone(
@@ -116,6 +117,14 @@ class SimulationManager:
                 # Preserve the generated layout so it can be exported or referenced by results.
                 self.source_map_data = self.export_map_data(name="randomized")
                 return
+
+            dev_log(
+                "Rejected generated map on attempt %d/%d",
+                attempt,
+                MAX_MAP_GEN_ATTEMPTS,
+                tag="MAPGEN",
+            )
+            dev_inspect("grid", self.grid, tag="MAPGEN")
 
         raise RuntimeError(
             "Failed to generate a valid random map with reachable destinations."
