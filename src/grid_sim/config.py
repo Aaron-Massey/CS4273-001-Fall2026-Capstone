@@ -50,12 +50,18 @@ FPS = 60
 
 # Render Z-levels from bottom to top so overlapping tiles never flash.
 RENDER_Z_LEVELS: dict[str, int] = {
+    "objective_cell": 5,
     "Water": 10,
     "Forest": 10,
     "Wall": 20,
     "Barrier": 20,
     "Fire": 30,
     "fire_tile": 30,
+    "zone": 35,
     "Movable": 40,
     "Helicopter": 50,
+    "planning_cursor": 60,
+    "proximity_overlay": 70,
+    "zone_label": 80,
+    "stats_overlay": 90,
 }
