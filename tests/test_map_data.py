@@ -54,3 +54,19 @@ def test_runtime_world_builds_entities_and_zones():
     assert (7, 7) in world.initial_fire_positions
     assert (8, 8) not in world.initial_fire_positions
     assert world.grid.objective_cells == set(world.dest_zone.all_cells())
+
+
+def test_runtime_world_reserves_explicit_objectives_outside_destination_zone():
+    map_data = MapData(
+        movables=[MovableSpawnData(1, 1)],
+        start_zone=ZoneData("Start", 0, 0, 2, 2),
+        dest_zone=ZoneData("Goal", 8, 8, 2, 2),
+        objective_cells=[(5, 5)],
+        fire=[(5, 5)],
+    )
+
+    world = build_runtime_world(map_data)
+
+    assert world.grid.objective_cells == set(world.dest_zone.all_cells()) | {(5, 5)}
+    assert (5, 5) not in world.initial_fire_positions
+    assert not world.grid.is_fire(5, 5)

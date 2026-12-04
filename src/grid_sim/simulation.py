@@ -29,6 +29,8 @@ class SimulationTiming:
 
 
 class SimulationManager:
+    MIN_OBJECTIVE_DISTANCE_FROM_START = 15
+
     def __init__(self, map_data: MapData | None = None):
         # Initialize shared simulation state before loading either a random or custom world.
         self.grid = Grid()
@@ -95,13 +97,10 @@ class SimulationManager:
         self.grid.rand_gen_barriers()
         self.grid.rand_gen_forest()
 
-        self.objective_cells = self._build_objective_cells()
-        # Keep destination cells open so entities can enter the objective zone.
-        for cell in self.dest_zone.all_cells():
-            self.grid.entities.pop(cell, None)
+        self.objective_cells = self._build_random_objective_cells()
 
         self._assign_objectives_and_metrics(randomize_metrics=False)
-        self.grid.objective_cells = set(self.dest_zone.all_cells())
+        self.grid.objective_cells = set(self.objective_cells)
         self.grid.rand_gen_fire(
             self.movables,
             cluster_count=2,
@@ -236,6 +235,54 @@ class SimulationManager:
             )
 
         return open_cells[: len(self.movables)]
+
+    def _build_random_objective_cells(self) -> list[tuple[int, int]]:
+        # Pick distinct goals across the map, away from the starting area and vehicles.
+        goal_count = sum(movable.requires_destination for movable in self.movables)
+        if goal_count == 0:
+            return []
+
+        candidates = [
+            (x, y)
+            for x in range(GRID_WIDTH)
+            for y in range(GRID_HEIGHT)
+            if self._distance_from_start_zone((x, y))
+            >= self.MIN_OBJECTIVE_DISTANCE_FROM_START
+            and not self.grid.is_blocked(x, y)
+            and all(
+                abs(x - movable.x_pos) + abs(y - movable.y_pos) >= GRID_WIDTH // 4
+                for movable in self.movables
+            )
+        ]
+        random.shuffle(candidates)
+
+        for min_separation in (GRID_WIDTH // 3, GRID_WIDTH // 6, 0):
+            selected: list[tuple[int, int]] = []
+            for cell in candidates:
+                if all(
+                    abs(cell[0] - chosen[0]) + abs(cell[1] - chosen[1])
+                    >= min_separation
+                    for chosen in selected
+                ):
+                    selected.append(cell)
+                    if len(selected) == goal_count:
+                        return selected
+
+        raise RuntimeError("Not enough open cells to assign randomized objectives.")
+
+    def _distance_from_start_zone(self, cell: tuple[int, int]) -> int:
+        x, y = cell
+        x_gap = max(
+            self.start_zone.x - x,
+            0,
+            x - (self.start_zone.x + self.start_zone.width - 1),
+        )
+        y_gap = max(
+            self.start_zone.y - y,
+            0,
+            y - (self.start_zone.y + self.start_zone.height - 1),
+        )
+        return x_gap + y_gap
 
     def _assign_objectives_and_metrics(self, randomize_metrics: bool):
         # Give each entity a unique objective when possible and reset its mission tracking state.

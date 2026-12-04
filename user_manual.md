@@ -95,7 +95,7 @@ The included missions, **Pine Ridge Wildfire Response** and **The Ring of Fire**
 - **Proximity radius** is shown as a circle while units are moving. Units detected within that radius are tracked in the metrics.
 - **Objective cells** are highlighted on the board and assigned to individual units when available. Reaching an assigned objective is reported as mission success.
 
-The randomized scenario generates a new layout when started from the launcher. Resetting or rerunning the current scenario restores its original layout and initial fire positions.
+The randomized scenario generates a new layout with vehicle destinations scattered around the map when started from the launcher. Resetting or rerunning the current scenario restores its original layout and initial fire positions.
 
 ## Results and Saved Data
 
