@@ -192,12 +192,13 @@ class Grid:
                     if (nx, ny) not in placed and random.random() < 0.7:
                         frontier.append((nx, ny))
 
-    def rand_gen_barriers(self, count=15):
+    def rand_gen_barriers(self, count=None):
         """
-        Generate barrier clusters (rubble, collapsed structures).
-        Barriers form small tight groups of 2-4 tiles.
+        Generate 5-10 barrier clusters by default (rubble, collapsed structures).
+        Barriers form small tight groups of 2-4 tiles. Explicit counts retain
+        their previous scaling behavior.
         """
-        clusters = max(1, count // 3)
+        clusters = random.randint(5, 10) if count is None else max(1, count // 3)
 
         for _ in range(clusters):
             attempts = 0

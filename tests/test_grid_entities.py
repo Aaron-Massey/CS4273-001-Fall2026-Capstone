@@ -140,3 +140,19 @@ def test_random_fire_cluster_count_defaults_to_two_through_seven(monkeypatch):
     grid.rand_gen_fire([])
 
     assert requested_ranges[0] == (2, 7)
+
+
+def test_random_barrier_cluster_count_defaults_to_five_through_ten(monkeypatch):
+    grid = Grid()
+    randint = random.randint
+    requested_ranges = []
+
+    def record_randint(lower, upper):
+        requested_ranges.append((lower, upper))
+        return randint(lower, upper)
+
+    monkeypatch.setattr("grid_sim.grid.random.randint", record_randint)
+
+    grid.rand_gen_barriers()
+
+    assert requested_ranges[0] == (5, 10)
