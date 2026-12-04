@@ -124,3 +124,19 @@ def test_random_forest_patch_count_defaults_to_four_through_eight(monkeypatch):
     grid.rand_gen_forest()
 
     assert requested_ranges[0] == (4, 8)
+
+
+def test_random_fire_cluster_count_defaults_to_two_through_seven(monkeypatch):
+    grid = Grid()
+    randint = random.randint
+    requested_ranges = []
+
+    def record_randint(lower, upper):
+        requested_ranges.append((lower, upper))
+        return randint(lower, upper)
+
+    monkeypatch.setattr("grid_sim.grid.random.randint", record_randint)
+
+    grid.rand_gen_fire([])
+
+    assert requested_ranges[0] == (2, 7)
