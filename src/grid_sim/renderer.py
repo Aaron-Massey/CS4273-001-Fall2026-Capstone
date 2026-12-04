@@ -18,7 +18,6 @@ from .config import (
     PANEL_BG_COLOR,
     PANEL_DIVIDER_COLOR,
     PANEL_TEXT_COLOR,
-    RENDER_Z_LEVELS,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
@@ -43,57 +42,19 @@ class SimulationRenderer:
         play_surface.fill(BG_COLOR)
 
         self._assign_vehicle_colors(simulation)
+        self._draw_zones(simulation, play_surface)
+        self._draw_objective_cells(simulation, play_surface)
+        simulation.grid.draw(play_surface)
 
-        layers: list[tuple[int, int, object]] = [
-            (
-                RENDER_Z_LEVELS["zone"],
-                0,
-                lambda: self._draw_zones(simulation, play_surface),
-            ),
-            (
-                RENDER_Z_LEVELS["objective_cell"],
-                1,
-                lambda: self._draw_objective_cells(simulation, play_surface),
-            ),
-            (
-                RENDER_Z_LEVELS["Water"],
-                2,
-                lambda: simulation.grid.draw(play_surface),
-            ),
-            (
-                RENDER_Z_LEVELS["zone_label"],
-                5,
-                lambda: self._draw_zone_labels(simulation, play_surface),
-            ),
-        ]
         if simulation.phase == PHASE_PLANNING:
-            layers.append(
-                (
-                    RENDER_Z_LEVELS["planning_cursor"],
-                    3,
-                    lambda: self._draw_planning_cursor(simulation, play_surface),
-                )
-            )
-        if simulation.phase == PHASE_MOVING:
-            layers.append(
-                (
-                    RENDER_Z_LEVELS["proximity_overlay"],
-                    4,
-                    lambda: self._draw_proximity_overlays(simulation, play_surface),
-                )
-            )
-        if simulation.phase == PHASE_FINISHED:
-            layers.append(
-                (
-                    RENDER_Z_LEVELS["stats_overlay"],
-                    6,
-                    lambda: simulation.stats.draw(play_surface, self.font),
-                )
-            )
+            self._draw_planning_cursor(simulation, play_surface)
 
-        layers.sort(key=lambda item: (item[0], item[1]))
-        for _, _, draw_fn in layers:
-            draw_fn()  # type: ignore[operator]
+        # Proximity is only useful while entities are actively moving.
+        if simulation.phase == PHASE_MOVING:
+            self._draw_proximity_overlays(simulation, play_surface)
+
+        if simulation.phase == PHASE_FINISHED:
+            simulation.stats.draw(play_surface, self.font)
 
         # Get the cameras current position on the map
         camera = simulation.camera
@@ -168,25 +129,20 @@ class SimulationRenderer:
         self.window.blit(text, text.get_rect(center=rect.center))
 
     def _draw_zones(self, simulation, surface):
-        # Zones draw themselves using grid coordinates beneath terrain and entities.
+        # Zones draw themselves using grid coordinates; the label identifies the start region.
         for zone in (simulation.start_zone, simulation.dest_zone):
             zone.draw(surface)
 
-    def _draw_zone_labels(self, simulation, surface):
-        # Draw zone labels above grid terrain/entities so obstacles do not cover the text.
-        max_x = surface.get_width()
-        for zone in (simulation.start_zone, simulation.dest_zone):
-            if not zone.name:
-                continue
-            label = self.font.render(zone.name, True, (200, 200, 220))
-            outline = self.font.render(zone.name, True, (0, 0, 0))
-            label_x = max(2, min(zone.x * CELL_SIZE + 2, max_x - label.get_width() - 2))
-            label_y = max(2, zone.y * CELL_SIZE - 18)
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
-                    if dx != 0 or dy != 0:
-                        surface.blit(outline, (label_x + dx, label_y + dy))
-            surface.blit(label, (label_x, label_y))
+        start_label = self.font.render(
+            simulation.start_zone.name, True, (200, 200, 220)
+        )
+        surface.blit(
+            start_label,
+            (
+                simulation.start_zone.x * CELL_SIZE + 2,
+                simulation.start_zone.y * CELL_SIZE - 18,
+            ),
+        )
 
     def _draw_objective_cells(self, simulation, surface):
         # Mark each assigned objective cell with an inset highlight so it remains visible on terrain.
