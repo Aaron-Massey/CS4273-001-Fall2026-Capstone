@@ -284,12 +284,6 @@ class Movable(Entity):
             pygame.draw.rect(window, self.color, dot)
 
         super().draw(window)
-        if self.selected:
-            # Highlight the current tile when the entity is selected.
-            rect = pygame.Rect(
-                self.x_pos * CELL_SIZE, self.y_pos * CELL_SIZE, CELL_SIZE, CELL_SIZE
-            )
-            pygame.draw.rect(window, (255, 255, 255), rect, 3)
 
 
 class Helicopter(Movable):
@@ -302,6 +296,7 @@ class Helicopter(Movable):
     def __init__(self, color, x_pos, y_pos):
         self.drop_points = set()
         super().__init__(color, x_pos, y_pos)
+        self.vehicle_type = "Helicopter"
         self.has_water = False
         self._water_pickup_pending = False
 

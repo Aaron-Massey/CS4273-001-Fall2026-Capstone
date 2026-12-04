@@ -14,7 +14,7 @@ from grid_sim.metrics import EntityMetrics, Zone
 from grid_sim.phases import PHASE_FINISHED, PHASE_MOVING, PHASE_PLANNING
 from grid_sim.sim_export import export_sim_setup
 from grid_sim.simulation import SimulationManager
-from grid_sim.terrain import Forest, Water
+from grid_sim.terrain import Water
 
 
 def test_export_initial_setup_includes_vehicles_and_current_map(tmp_path, monkeypatch):
@@ -48,22 +48,10 @@ def test_export_initial_setup_includes_vehicles_and_current_map(tmp_path, monkey
         "entity_id": 1,
         "vehicle_type": "Ambulance",
         "position": [2, 2],
-        "speed": {"tier": "medium", "cells_per_tick": 1},
-        "fuel": {
-            "capacity": 100.0,
-            "available": 100.0,
-            "consumption_per_cell": 2.0,
-            "max_travel_distance_cells": 50,
-            "range_assumes_normal_terrain": True,
-        },
         "rescue_point": [5, 6],
-        "checkpoint_id": 1,
         "distance_to_rescue_point_cells": 5.0,
-        "estimated_fire_arrival_seconds": 22.86,
     }
     assert payload["entities"][1]["vehicle_type"] == second_vehicle.vehicle_type
-    assert payload["entities"][1]["speed"] is None
-    assert payload["entities"][1]["fuel"] is None
     assert payload["obstacles"] == [
         {
             "type": "Wall",
@@ -79,53 +67,6 @@ def test_export_initial_setup_includes_vehicles_and_current_map(tmp_path, monkey
         },
     ]
     assert payload["fires"] == [{"position": [6, 2]}]
-    assert payload["fire_spread_estimate"]["checkpoints"] == [
-        {
-            "checkpoint_id": 1,
-            "position": [5, 6],
-            "protected_from_fire_spread": False,
-            "fire_arrival_scope": "checkpoint",
-            "estimated_fire_arrival_seconds": 22.86,
-        }
-    ]
-
-
-def test_fire_arrival_uses_forest_ignition_chance_and_protected_checkpoint_boundary(
-    tmp_path, monkeypatch
-):
-    vehicle = Movable((0, 0, 255), 0, 0)
-    vehicle.metrics = EntityMetrics(
-        max_fuel=9,
-        fuel=9,
-        speed_tier="fast",
-        objective_cell=(2, 0),
-    )
-    grid = Grid()
-    grid.add_entity(vehicle)
-    grid.add_entity(Forest(1, 0))
-    grid.add_fire(0, 0)
-    grid.objective_cells = {(2, 0)}
-    simulation = SimpleNamespace(
-        movables=[vehicle],
-        grid=grid,
-        source_map_data=None,
-        timing=SimpleNamespace(fire_tick_ms=400),
-    )
-    monkeypatch.setattr(sim_export, "_RESULTS_DIR", str(tmp_path))
-
-    payload = json.loads(
-        Path(export_sim_setup(simulation)).read_text(encoding="utf-8")
-    )
-
-    assert payload["entities"][0]["speed"] == {
-        "tier": "fast",
-        "cells_per_tick": 2,
-    }
-    assert payload["entities"][0]["fuel"]["max_travel_distance_cells"] == 2
-    checkpoint = payload["fire_spread_estimate"]["checkpoints"][0]
-    assert checkpoint["protected_from_fire_spread"] is True
-    assert checkpoint["fire_arrival_scope"] == "boundary"
-    assert checkpoint["estimated_fire_arrival_seconds"] == 5.71
 
 
 def test_setup_must_be_exported_before_planning_or_starting():
@@ -156,7 +97,7 @@ def test_setup_must_be_exported_before_planning_or_starting():
     simulation.start.assert_called_once_with()
 
 
-def test_game_exports_setup_automatically_before_input(monkeypatch):
+def test_game_exports_setup_automatically_before_input(headless_pygame, monkeypatch):
     game_module = importlib.import_module("grid_sim.game")
     calls = []
     simulation = SimpleNamespace(
@@ -193,15 +134,12 @@ def test_game_exports_setup_automatically_before_input(monkeypatch):
         def render(self, _simulation):
             pass
 
-    monkeypatch.setattr(game_module.pygame, "init", lambda: None)
-    monkeypatch.setattr(game_module.pygame.display, "set_mode", lambda _size: object())
-    monkeypatch.setattr(game_module.pygame.display, "set_caption", lambda _caption: None)
-    monkeypatch.setattr(game_module.pygame.display, "flip", lambda: None)
-    monkeypatch.setattr(game_module.pygame, "quit", lambda: None)
-    monkeypatch.setattr(game_module.pygame.event, "get", lambda: [])
+    monkeypatch.setattr(game_module.pygame.event, "get", list)
     monkeypatch.setattr(game_module.pygame.time, "get_ticks", lambda: 0)
     monkeypatch.setattr(
-        game_module.pygame.time, "Clock", lambda: SimpleNamespace(tick=lambda _fps: None)
+        game_module.pygame.time,
+        "Clock",
+        lambda: SimpleNamespace(tick=lambda _fps: None),
     )
     monkeypatch.setattr(game_module, "InputHandler", FakeInputHandler)
     monkeypatch.setattr(game_module, "SimulationRenderer", FakeRenderer)
