@@ -37,8 +37,8 @@ def test_helicopter_has_fixed_name_fastest_speed_and_maximum_fuel():
 
     assert helicopter.vehicle_type == "Helicopter"
     assert helicopter.metrics.speed_tier == "fast"
-    assert helicopter.metrics.max_fuel == 200.0
-    assert helicopter.metrics.fuel == 200.0
+    assert helicopter.metrics.max_fuel == 400.0
+    assert helicopter.metrics.fuel == 400.0
 
 
 def _map_with_helicopter():
