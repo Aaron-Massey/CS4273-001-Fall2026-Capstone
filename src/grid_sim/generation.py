@@ -10,6 +10,7 @@ Link: https://github.com/pvigier/perlin-numpy
 
 from perlin_numpy import generate_fractal_noise_2d
 
+from .astar import astar_for_grid
 from .config import GRID_HEIGHT, GRID_WIDTH
 from .entities import Wall
 
@@ -144,3 +145,18 @@ def generate_walls(grid, start_zone, dest_zone, entity_positions):
     for wx, wy in walls:
         if (wx, wy) not in grid.entities:
             grid.add_entity(Wall(wx, wy))
+
+
+def has_valid_paths_for_vehicles(grid, movables, fallback_goal=None) -> bool:
+    """Return True if every vehicle requiring a destination has an A* path to it."""
+    for movable in movables:
+        if not getattr(movable, "requires_destination", True):
+            continue
+        metrics = getattr(movable, "metrics", None)
+        goal = getattr(metrics, "objective_cell", None) or fallback_goal
+        if goal is None:
+            return False
+        start = (movable.x_pos, movable.y_pos)
+        if astar_for_grid(grid, start, goal, vehicle=movable) is None:
+            return False
+    return True
