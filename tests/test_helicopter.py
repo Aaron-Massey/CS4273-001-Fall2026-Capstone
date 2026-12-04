@@ -67,6 +67,8 @@ def test_randomized_vehicle_objectives_are_scattered_around_the_map():
         for movable in simulation.movables
         if movable.requires_destination
     } == set(objective_cells)
+
+    
 def test_helicopter_has_fixed_name_fastest_speed_and_maximum_fuel():
     helicopter = Helicopter((0, 170, 100), 1, 1)
     simulation = SimulationManager.__new__(SimulationManager)
