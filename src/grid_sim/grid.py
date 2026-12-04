@@ -144,7 +144,7 @@ class Grid:
                 self.add_entity(Wall(x, y))
                 placed += 1
 
-    def rand_gen_water(self, body_count=None, min_body_size=4, max_body_size=50):
+    def rand_gen_water(self, body_count=None, min_body_size=4, max_body_size=40):
         """
         Generate natural-looking water bodies using a flood-fill approach.
         Each body starts at a random seed and grows outward, producing
@@ -224,12 +224,15 @@ class Grid:
                 ):
                     self.add_entity(Barrier(bx, by))
 
-    def rand_gen_forest(self, patch_count=4, min_patch_size=6, max_patch_size=14):
+    def rand_gen_forest(self, patch_count=None, min_patch_size=6, max_patch_size=50):
         """
         Generate forest patches using organic growth similar to water bodies.
         Forest is passable but costs extra fuel, so patches should be large
         enough that routing through vs around is a meaningful decision.
         """
+        if patch_count is None:
+            patch_count = random.randint(4, 8)
+
         for _ in range(patch_count):
             attempts = 0
             while attempts < 100:
