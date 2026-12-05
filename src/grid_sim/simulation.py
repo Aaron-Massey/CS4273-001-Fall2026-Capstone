@@ -101,14 +101,10 @@ class SimulationManager:
             self.grid.rand_gen_barriers()
             self.grid.rand_gen_forest()
 
-
-            self.objective_cells = self._build_objective_cells()
-            # Keep destination cells open so entities can enter the objective zone.
-            for cell in self.dest_zone.all_cells():
-                self.grid.entities.pop(cell, None)
+            self.objective_cells = self._build_random_objective_cells()
 
             self._assign_objectives_and_metrics(randomize_metrics=False)
-            self.grid.objective_cells = set(self.dest_zone.all_cells())
+            self.grid.objective_cells = set(self.objective_cells)
             self.grid.rand_gen_fire(
                 self.movables,
                 min_cluster_distance=8,

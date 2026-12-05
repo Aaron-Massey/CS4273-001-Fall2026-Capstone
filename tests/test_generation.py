@@ -150,7 +150,7 @@ def test_build_random_world_retries_until_astar_validation_passes(
     sim = SimulationManager()
 
     assert sim.movables
-    assert len(sim.objective_cells) == len(sim.movables)
+    assert len(sim.objective_cells) == sum(m.requires_destination for m in sim.movables)
 
 
 def test_build_random_world_raises_when_astar_validation_always_fails(
