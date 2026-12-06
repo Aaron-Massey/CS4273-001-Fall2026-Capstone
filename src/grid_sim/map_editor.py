@@ -418,6 +418,7 @@ class MapEditor:
             width,
             height,
             (40, 80, 120) if self.current_tool == TOOL_START_ZONE else (80, 120, 40),
+            "start" if self.current_tool == TOOL_START_ZONE else "destination",
         )
         if self.current_tool == TOOL_START_ZONE:
             self.map_data.start_zone = zone

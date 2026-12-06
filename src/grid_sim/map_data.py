@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from typing import Literal
 
 from .config import GRID_HEIGHT, GRID_WIDTH
 
@@ -18,6 +19,7 @@ class ZoneData:
     width: int
     height: int
     color: Color = (60, 60, 80)
+    type: Literal["start", "destination"] = "destination"
 
 
 @dataclass
@@ -81,7 +83,7 @@ def blank_map(name: str = "custom_map") -> MapData:
     # Make a basic map with a defined start zone, objective zone, and default spawns.
     return MapData(
         name=name,
-        start_zone=ZoneData("Start", 1, 1, 4, 4, (40, 80, 120)),
+        start_zone=ZoneData("Start", 1, 1, 4, 4, (40, 80, 120), "start"),
         dest_zone=ZoneData(
             "Objective",
             GRID_WIDTH - 6,
