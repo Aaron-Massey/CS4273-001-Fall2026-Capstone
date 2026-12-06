@@ -167,7 +167,10 @@ class Grid:
             while attempts < 100:
                 sx = random.randint(2, GRID_WIDTH - 3)
                 sy = random.randint(2, GRID_HEIGHT - 3)
-                if (sx, sy) not in self.entities and (sx, sy) not in self.objective_cells:
+                if (sx, sy) not in self.entities and (
+                    sx,
+                    sy,
+                ) not in self.objective_cells:
                     break
                 attempts += 1
             else:
@@ -212,7 +215,10 @@ class Grid:
             while attempts < 100:
                 cx = random.randint(1, GRID_WIDTH - 2)
                 cy = random.randint(1, GRID_HEIGHT - 2)
-                if (cx, cy) not in self.entities and (cx, cy) not in self.objective_cells:
+                if (cx, cy) not in self.entities and (
+                    cx,
+                    cy,
+                ) not in self.objective_cells:
                     break
                 attempts += 1
             else:
@@ -247,7 +253,10 @@ class Grid:
             while attempts < 100:
                 sx = random.randint(2, GRID_WIDTH - 3)
                 sy = random.randint(2, GRID_HEIGHT - 3)
-                if (sx, sy) not in self.entities and (sx, sy) not in self.objective_cells:
+                if (sx, sy) not in self.entities and (
+                    sx,
+                    sy,
+                ) not in self.objective_cells:
                     break
                 attempts += 1
             else:

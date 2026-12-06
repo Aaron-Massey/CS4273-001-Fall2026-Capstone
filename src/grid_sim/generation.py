@@ -129,9 +129,7 @@ def _generate_noise_walls(zones, entity_positions):
             if (x, y) not in walls:
                 open_cells.add((x, y))
 
-    destination_cells = [
-        zone.center() for zone in zones if zone.type == "destination"
-    ]
+    destination_cells = [zone.center() for zone in zones if zone.type == "destination"]
 
     # Every entity must be able to reach every registered objective area.
     # If not, the generated wall set is rejected and regenerated.
