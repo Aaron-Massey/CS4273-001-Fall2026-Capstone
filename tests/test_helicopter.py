@@ -47,9 +47,7 @@ def test_randomized_vehicle_objectives_are_scattered_around_the_map():
         if movable.requires_destination
     )
     destination_movables = [
-        movable
-        for movable in simulation.movables
-        if movable.requires_destination
+        movable for movable in simulation.movables if movable.requires_destination
     ]
     for movable, objective_cell in zip(destination_movables, objective_cells):
         assert movable.vehicle_number > 0
