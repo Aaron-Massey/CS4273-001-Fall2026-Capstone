@@ -37,7 +37,7 @@ class Grid:
 
         if getattr(entity, "can_pass_through_obstacles", False):
             return self._overlaid_entities.get(cell)
-        
+
         return entity
 
     def is_blocked(self, x, y):
@@ -110,6 +110,20 @@ class Grid:
 
         return False
 
+    def remove_entity(self, entity):
+        # Remove an entity while preserving any underlying object
+        key = (entity.x_pos, entity.y_pos)
+        # Check if the entity is the initial occupant
+        if self.entities.get(key) is entity:
+            del self.entities[key]
+            # Is there an object underneath, if so restore it
+            underlying = self._overlaid_entities.pop(key, None)
+            if underlying is not None:
+                self.entities[key] = underlying
+        # If the entity is underneath another entity, delete it
+        elif self._overlaid_entities.get(key) is entity:
+            del self._overlaid_entities[key]
+
     def move_entity(
         self,
         entity,
@@ -139,20 +153,13 @@ class Grid:
             return False
 
         old_key = (entity.x_pos, entity.y_pos)
-        # Handle movement into the same cell
-        if old_key == (new_x, new_y):
-            return True
-        # Handle a ground vehicle leaving from underneath a helicopter
-        if self.entities.get(old_key) is entity:
-            del self.entities[old_key]
-            underlying = self._overlaid_entities.pop(old_key, None)
-            if underlying is not None:
-                self.entities[old_key] = underlying
-        # Remove a ground vehicle moving away from beneath a helicopter
-        elif self._overlaid_entities.get(old_key) is entity:
-            del self._overlaid_entities[old_key]
-
         new_key = (new_x, new_y)
+        # Handle movement into the same cell
+        if old_key == new_key:
+            return True
+
+        self.remove_entity(entity)
+
         if preserve_occupied and new_key in self.entities:
             self._overlaid_entities[new_key] = self.entities[new_key]
             self.entities[new_key] = entity
@@ -160,7 +167,7 @@ class Grid:
         elif getattr(self.entities.get(new_key), "can_pass_through_obstacles", False):
             self._overlaid_entities[new_key] = entity
         else:
-            self.entities[new_key] = entity   
+            self.entities[new_key] = entity
         entity.x_pos = new_x
         entity.y_pos = new_y
         return True

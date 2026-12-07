@@ -359,10 +359,14 @@ class SimulationManager:
 
     # Reset runtime state and rerun the existing simulation
     def rerun(self):
+        # Remove all vehicles before retoring their starting positions
         for movable in self.movables:
-            self.grid.move_entity(
-                movable, movable.start_x, movable.start_y, ignore_blocking=True
-            )
+            self.grid.remove_entity(movable)
+        for movable in self.movables:
+            movable.x_pos = movable.start_x
+            movable.y_pos = movable.start_y
+            self.grid.add_entity(movable)
+
             movable.health = movable.max_health
             movable.fire_damage_taken = 0
             movable.time_in_fire = 0
@@ -458,15 +462,9 @@ class SimulationManager:
             return False
         if isinstance(movable, Helicopter):
             occupant = self.grid.entities.get(next_cell)
-            return (
-                isinstance(occupant, Helicopter)
-                and occupant is not movable
-            )
+            return isinstance(occupant, Helicopter) and occupant is not movable
         occupant = self.grid.get_ground_entity(*next_cell)
-        return(
-            isinstance(occupant, Movable)
-            and occupant is not movable
-        )
+        return isinstance(occupant, Movable) and occupant is not movable
 
     def _step_simulation(self):
         # Advance every entity once, apply hazards, and update metrics for successful movement.

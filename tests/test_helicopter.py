@@ -121,14 +121,57 @@ def test_regular_movable_draws_its_planned_path():
     assert surface.get_at((15, 15))[:3] == movable.color
 
 
-def test_helicopter_cannot_fly_through_another_movable():
+def test_helicopter_can_fly_over_ground_vehicle():
     grid = Grid()
     helicopter = Helicopter((0, 170, 100), 1, 1)
     movable = Movable((0, 0, 255), 2, 1)
     grid.add_entity(helicopter)
     grid.add_entity(movable)
 
-    assert not helicopter.plan_step(1, 0, grid)
+    assert helicopter.plan_step(1, 0, grid)
+    assert helicopter.plan_step(1, 0, grid)
+    helicopter.start_movement()
+
+    # Helicopter occupies the same cell as the ground vehicle
+    assert helicopter.advance_one_step(grid)
+    assert grid.entities[(2, 1)] is helicopter
+    assert grid.get_ground_entity(2, 1) is movable
+
+    # Ground vehicle remains after the helicopter leaves
+    assert helicopter.advance_one_step(grid)
+    assert grid.entities[(2, 1)] is movable
+    assert grid.entities[(3, 1)] is helicopter
+
+
+def test_ground_vehicle_can_drive_under_helicopter():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 2, 1)
+    movable = Movable((0, 0, 255), 1, 1)
+    grid.add_entity(helicopter)
+    grid.add_entity(movable)
+
+    assert movable.plan_step(1, 0, grid)
+    assert movable.plan_step(1, 0, grid)
+    movable.start_movement()
+
+    assert movable.advance_one_step(grid)
+    assert grid.entities[(2, 1)] is helicopter
+    assert grid.get_ground_entity(2, 1) is movable
+
+    assert movable.advance_one_step(grid)
+    assert grid.entities[(2, 1)] is helicopter
+    assert grid.get_ground_entity(2, 1) is None
+    assert grid.entities[(3, 1)] is movable
+
+
+def test_helicopter_cannot_fly_through_another_helicopter():
+    grid = Grid()
+    helicopter1 = Helicopter((0, 170, 100), 1, 1)
+    helicopter2 = Helicopter((0, 0, 255), 2, 1)
+    grid.add_entity(helicopter1)
+    grid.add_entity(helicopter2)
+
+    assert not helicopter1.plan_step(1, 0, grid)
 
 
 def test_helicopter_pauses_to_pick_up_water_and_tracks_it():

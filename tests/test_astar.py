@@ -147,7 +147,7 @@ def test_astar_for_grid_avoids_forest():
     assert all(not grid.is_forest(x, y) for x, y in path)
 
 
-def test_astar_for_grid_helicopter_flies_over_hazards_but_avoids_movables():
+def test_astar_for_grid_helicopter_flies_over_hazards_and_ground_vehicles():
     grid = Grid()
     grid.add_entity(Wall(1, 0))
     grid.add_fire(2, 0)
@@ -158,7 +158,21 @@ def test_astar_for_grid_helicopter_flies_over_hazards_but_avoids_movables():
     path = astar_for_grid(grid, (0, 0), (4, 0), vehicle=helicopter)
     assert path == [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]
 
+    # The helicopter should still follow the same path over a ground vehicle.
     grid.add_entity(Movable((0, 0, 255), 2, 0))
-    rerouted = astar_for_grid(grid, (0, 0), (4, 0), vehicle=helicopter)
-    assert rerouted is not None
-    assert (2, 0) not in rerouted
+    path = astar_for_grid(grid, (0, 0), (4, 0), vehicle=helicopter)
+    assert path == [(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]
+
+
+def test_astar_for_grid_helicopter_avoids_other_helicopters():
+    grid = Grid()
+    helicopter = Helicopter((0, 170, 100), 0, 0)
+    other_helicopter = Helicopter((0, 200, 100), 2, 0)
+
+    grid.add_entity(helicopter)
+    grid.add_entity(other_helicopter)
+
+    path = astar_for_grid(grid, (0, 0), (4, 0), vehicle=helicopter)
+
+    assert path is not None
+    assert (2, 0) not in path

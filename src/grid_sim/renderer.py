@@ -323,8 +323,14 @@ class SimulationRenderer:
                 str(getattr(simulation, "_setup_export_error", "") or ""),
             ]
         elif phase == PHASE_FINISHED:
+            # Check if simulation ended due to a vehicle collision
+            collision_occurred = any(
+                movable.collided for movable in simulation.movables
+            )
             lines = [
-                "Run complete.",
+                "Run ended due to a vehicle collision."
+                if collision_occurred
+                else "Run complete.",
                 "Results summary is shown on the map.",
                 "Enter: rerun the same scenario.",
             ]

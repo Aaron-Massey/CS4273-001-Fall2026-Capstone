@@ -120,16 +120,6 @@ def _stop_reason(entity, stats_data: dict) -> dict:
             ),
         }
 
-    if stats_data["steps_taken"] < stats_data["steps_planned"]:
-        return {
-            "code": "incomplete_path",
-            "label": "Path Incomplete",
-            "detail": (
-                "The simulation ended before the entity "
-                "completed its planned route."
-            ),
-        }
-
     if m is not None and m.ran_out_of_fuel:
         steps_remaining = stats_data["steps_planned"] - stats_data["steps_taken"]
         failure_detail = (
@@ -145,6 +135,15 @@ def _stop_reason(entity, stats_data: dict) -> dict:
                 f"after {stats_data['steps_taken']} step(s) with approximately "
                 f"{steps_remaining} planned step(s) still remaining. "
                 f"{failure_detail}"
+            ),
+        }
+
+    if stats_data["steps_taken"] < stats_data["steps_planned"]:
+        return {
+            "code": "incomplete_path",
+            "label": "Path Incomplete",
+            "detail": (
+                "The simulation ended before the entity completed its planned route."
             ),
         }
 
