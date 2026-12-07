@@ -224,6 +224,9 @@ class SimulationManager:
 
     def _build_objective_cells(self) -> list[tuple[int, int]]:
         # Prefer spread-out cells in the destination zone, then fill remaining open cells as needed.
+        destination_count = sum(
+            movable.requires_destination for movable in self.movables
+        )
         preferred_cells = [
             (self.dest_zone.x + 1, self.dest_zone.y + 1),
             (
@@ -239,19 +242,19 @@ class SimulationManager:
             if self.dest_zone.contains(*cell) and not self.grid.is_blocked(*cell):
                 open_cells.append(cell)
 
-        if len(open_cells) < len(self.movables):
+        if len(open_cells) < destination_count:
             for cell in self.dest_zone.all_cells():
                 if cell not in open_cells and not self.grid.is_blocked(*cell):
                     open_cells.append(cell)
-                if len(open_cells) >= len(self.movables):
+                if len(open_cells) >= destination_count:
                     break
 
-        if len(open_cells) < len(self.movables):
+        if len(open_cells) < destination_count:
             raise RuntimeError(
                 "Not enough open cells inside the objective zone for all entities."
             )
 
-        return open_cells[: len(self.movables)]
+        return open_cells[:destination_count]
 
     def _build_random_objective_cells(self) -> list[tuple[int, int]]:
         # Pick distinct goals across the map, away from the starting area and vehicles.
@@ -303,10 +306,8 @@ class SimulationManager:
 
     def _assign_objectives_and_metrics(self, randomize_metrics: bool):
         # Give each entity a unique objective when possible and reset its mission tracking state.
-        available = list(self.objective_cells)
-        random.shuffle(available)
-
-        for movable in self.movables:
+        for vehicle_number, movable in enumerate(self.movables, start=1):
+            movable.vehicle_number = vehicle_number
             if (
                 randomize_metrics
                 or not hasattr(movable, "metrics")
@@ -327,10 +328,20 @@ class SimulationManager:
 
             movable.metrics.destination_zone = self.dest_zone
             if movable.requires_destination:
-                movable.metrics.objective_cell = available.pop() if available else None
-                if movable.metrics.objective_cell is not None:
+                destination_index = sum(
+                    1
+                    for prior_movable in self.movables[: vehicle_number - 1]
+                    if prior_movable.requires_destination
+                )
+                objective_cell = (
+                    self.objective_cells[destination_index]
+                    if destination_index < len(self.objective_cells)
+                    else None
+                )
+                movable.metrics.objective_cell = objective_cell
+                if objective_cell is not None:
                     movable.metrics.destination_zone = self._objective_zones.get(
-                        movable.metrics.objective_cell, self.dest_zone
+                        objective_cell, self.dest_zone
                     )
             else:
                 movable.metrics.destination_zone = None
@@ -582,9 +593,14 @@ class SimulationManager:
         """Register the start zone and one 3x3 destination zone per objective cell."""
         self._objective_zones = {}
         self.zones = [self.start_zone]
-        for index, (x, y) in enumerate(self.objective_cells, start=1):
+        for vehicle_number, movable in enumerate(self.movables, start=1):
+            movable.vehicle_number = vehicle_number
+        destination_movables = [
+            movable for movable in self.movables if movable.requires_destination
+        ]
+        for movable, (x, y) in zip(destination_movables, self.objective_cells):
             zone = Zone(
-                f"Objective {index}",
+                f"Objective {movable.vehicle_number}",
                 x - 1,
                 y - 1,
                 3,

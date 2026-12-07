@@ -46,6 +46,18 @@ def test_randomized_vehicle_objectives_are_scattered_around_the_map():
         for movable in simulation.movables
         if movable.requires_destination
     )
+    destination_movables = [
+        movable
+        for movable in simulation.movables
+        if movable.requires_destination
+    ]
+    for movable, objective_cell in zip(destination_movables, objective_cells):
+        assert movable.vehicle_number > 0
+        assert movable.metrics.objective_cell == objective_cell
+        assert (
+            movable.metrics.destination_zone.name
+            == f"Objective {movable.vehicle_number}"
+        )
     assert len(set(objective_cells)) == 2
     start_zone = simulation.start_zone
     assert all(
