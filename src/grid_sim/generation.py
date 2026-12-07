@@ -8,10 +8,27 @@ minimal path is carved to restore it.
 Link: https://github.com/pvigier/perlin-numpy
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING
+
 from perlin_numpy import generate_fractal_noise_2d
 
+from .astar import (
+    astar_for_grid,
+    has_enough_fuel_for_path,
+    has_enough_health_for_path,
+)
 from .config import GRID_HEIGHT, GRID_WIDTH
+from .dev_mode import dev_inspect, dev_log
 from .entities import Wall
+
+if TYPE_CHECKING:
+    from .entities import Movable
+    from .grid import Grid
+
+MapValidator = Callable[["Grid", Sequence["Movable"]], bool]
 
 # Base resolution — lower = larger blobs, higher = finer detail.
 NOISE_RES = (4, 4)
@@ -122,6 +139,14 @@ def _generate_noise_walls(start_zone, dest_zone, entity_positions):
     for ex, ey in entity_positions:
         reachable = _flood_fill(open_cells, (ex, ey))
         if (dest_cx, dest_cy) not in reachable:
+            dev_log(
+                "Rejected noise walls: (%d, %d) cannot reach (%d, %d)",
+                ex,
+                ey,
+                dest_cx,
+                dest_cy,
+                tag="MAPGEN",
+            )
             return None
 
     return walls
@@ -144,3 +169,45 @@ def generate_walls(grid, start_zone, dest_zone, entity_positions):
     for wx, wy in walls:
         if (wx, wy) not in grid.entities:
             grid.add_entity(Wall(wx, wy))
+
+
+def has_valid_paths_for_vehicles(grid, movables, fallback_goal=None) -> bool:
+    """Return True if every vehicle requiring a destination has a reachable, fuel-feasible A* path."""
+    for movable in movables:
+        if not getattr(movable, "requires_destination", True):
+            continue
+        metrics = getattr(movable, "metrics", None)
+        goal = getattr(metrics, "objective_cell", None) or fallback_goal
+        if goal is None:
+            dev_log("Rejected map: vehicle has no destination", tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
+            return False
+        start = (movable.x_pos, movable.y_pos)
+        path = astar_for_grid(grid, start, goal, vehicle=movable)
+        if path is None:
+            path = astar_for_grid(grid, start, goal, vehicle=movable, allow_fire=True)
+        if path is None:
+            dev_log("Rejected map: no A* path from %s to %s", start, goal, tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
+            return False
+        if not has_enough_fuel_for_path(grid, path, movable):
+            dev_log("Rejected map: fuel required exceeds vehicle fuel", tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
+            return False
+        if not has_enough_health_for_path(grid, path, movable):
+            dev_log("Rejected map: fire damage exceeds vehicle health", tag="MAPGEN")
+            dev_inspect("vehicle", movable, tag="MAPGEN")
+            return False
+    return True
+
+
+DEFAULT_MAP_VALIDATORS: tuple[MapValidator, ...] = (has_valid_paths_for_vehicles,)
+
+
+def validate_map(
+    grid: Grid,
+    movables: Sequence[Movable],
+    validators: Sequence[MapValidator] = DEFAULT_MAP_VALIDATORS,
+) -> bool:
+    """Run all configured map validator strategies against the generated world."""
+    return all(validator(grid, movables) for validator in validators)
