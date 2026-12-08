@@ -14,6 +14,7 @@ Core concepts:
 import math
 import random
 from dataclasses import dataclass, field
+from typing import Literal
 
 import pygame
 
@@ -56,6 +57,7 @@ class Zone:
     width: int
     height: int
     color: tuple[int, int, int] = (60, 60, 80)
+    type: Literal["start", "destination"] = "destination"
 
     def contains(self, cx: int, cy: int) -> bool:
         # Treat the zone's right and bottom edges as exclusive grid boundaries.

@@ -35,6 +35,7 @@ def test_staging_area_label_renders_above_grid_obstacles(headless_pygame):
         timing=SimpleNamespace(simulation_tick_fps=5, fire_tick_ms=400),
         camera=Camera(),
     )
+    simulation.zones = [simulation.start_zone, simulation.dest_zone]
 
     renderer.render(simulation)
 
@@ -56,3 +57,20 @@ def test_staging_area_label_renders_above_grid_obstacles(headless_pygame):
     assert RENDER_Z_LEVELS["zone"] < RENDER_Z_LEVELS["Movable"]
     assert RENDER_Z_LEVELS["Helicopter"] < RENDER_Z_LEVELS["zone_label"]
     assert RENDER_Z_LEVELS["zone_label"] < RENDER_Z_LEVELS["stats_overlay"]
+
+
+def test_zone_drawing_uses_registry_instead_of_legacy_zone_fields(headless_pygame):
+    renderer = SimulationRenderer(pygame.Surface((APP_WINDOW_WIDTH, APP_WINDOW_HEIGHT)))
+    surface = pygame.Surface((100, 100))
+    surface.fill((0, 0, 0))
+    registered_zone = Zone("Registered", 1, 1, 2, 2, (210, 30, 40), "destination")
+    simulation = SimpleNamespace(
+        zones=[registered_zone],
+        start_zone=Zone("Legacy start", 3, 3, 2, 2, (0, 80, 120), "start"),
+        dest_zone=Zone("Legacy destination", 5, 5, 2, 2, (80, 120, 0)),
+    )
+
+    renderer._draw_zones(simulation, surface)
+
+    assert surface.get_at((CELL_SIZE, CELL_SIZE))[:3] == registered_zone.color
+    assert surface.get_at((3 * CELL_SIZE, 3 * CELL_SIZE))[:3] == (0, 0, 0)

@@ -94,6 +94,7 @@ class Movable(Entity):
         super().__init__(color, x_pos, y_pos, blocking=True)
         self.vehicle_type = random.choice(RESCUE_VEHICLE_TYPES)
         self.selected = False
+        self.vehicle_number = None
 
         # Save the entity's original starting position for simulation resets.
         self.start_x = x_pos

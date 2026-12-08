@@ -82,13 +82,12 @@ def _carve_zone(walls, zone):
 
 
 # Parameters:
-# start_zone - the spawn zone to keep clear
-# dest_zone - the objective zone to keep clear
+# zones - the spawn and objective zones to keep clear
 # entity_positions - list of (x, y) spawn coordinates
 #
 # Returns:
 # A set of wall coordinates, or None if any entity is cut off from the objective
-def _generate_noise_walls(start_zone, dest_zone, entity_positions):
+def _generate_noise_walls(zones, entity_positions):
     # Scale the generated noise field so it can cover the full grid while preserving
     # the pattern size defined by NOISE_RES and OCTAVES.
     factor = NOISE_RES[0] * (2 ** (OCTAVES - 1))
@@ -117,9 +116,9 @@ def _generate_noise_walls(start_zone, dest_zone, entity_positions):
 
             # Additional terrain rules could be added here later for different tile types.
 
-    # Keep spawn and objective areas open so entities can always start and finish there.
-    _carve_zone(walls, start_zone)
-    _carve_zone(walls, dest_zone)
+    # Keep every registered spawn and objective area open.
+    for zone in zones:
+        _carve_zone(walls, zone)
     for ex, ey in entity_positions:
         walls.discard((ex, ey))
 
@@ -130,41 +129,39 @@ def _generate_noise_walls(start_zone, dest_zone, entity_positions):
             if (x, y) not in walls:
                 open_cells.add((x, y))
 
-    # The objective is evaluated from the center tile of the destination zone.
-    dest_cx = dest_zone.x + dest_zone.width // 2
-    dest_cy = dest_zone.y + dest_zone.height // 2
+    destination_cells = [zone.center() for zone in zones if zone.type == "destination"]
 
-    # Every entity must be able to reach the objective through open cells.
+    # Every entity must be able to reach every registered objective area.
     # If not, the generated wall set is rejected and regenerated.
     for ex, ey in entity_positions:
         reachable = _flood_fill(open_cells, (ex, ey))
-        if (dest_cx, dest_cy) not in reachable:
-            dev_log(
-                "Rejected noise walls: (%d, %d) cannot reach (%d, %d)",
-                ex,
-                ey,
-                dest_cx,
-                dest_cy,
-                tag="MAPGEN",
-            )
-            return None
+        for dest_cx, dest_cy in destination_cells:
+            if (dest_cx, dest_cy) not in reachable:
+                dev_log(
+                    "Rejected noise walls: (%d, %d) cannot reach (%d, %d)",
+                    ex,
+                    ey,
+                    dest_cx,
+                    dest_cy,
+                    tag="MAPGEN",
+                )
+                return None
 
     return walls
 
 
 # Parameters:
 # grid - the simulation grid to populate with Wall entities
-# start_zone - the spawn zone to keep clear
-# dest_zone - the objective zone to keep clear
+# zones - the spawn and objective zones to keep clear
 # entity_positions - list of (x, y) spawn coordinates
 #
 # Returns:
 # Nothing — places Wall entities directly on the grid
-def generate_walls(grid, start_zone, dest_zone, entity_positions):
+def generate_walls(grid, zones, entity_positions):
     # Retry until the wall pattern leaves every entity connected to the objective.
     walls = None
     while walls is None:
-        walls = _generate_noise_walls(start_zone, dest_zone, entity_positions)
+        walls = _generate_noise_walls(zones, entity_positions)
 
     for wx, wy in walls:
         if (wx, wy) not in grid.entities:
