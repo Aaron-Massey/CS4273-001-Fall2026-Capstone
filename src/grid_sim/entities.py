@@ -187,7 +187,8 @@ class Movable(Entity):
     def _can_enter_cell(self, x, y, grid):
         if not (0 <= x < GRID_WIDTH and 0 <= y < GRID_HEIGHT):
             return False
-        return not grid.is_blocked(x, y)
+        ground = grid.get_ground_entity(x, y)
+        return ground is None or not ground.blocking
 
     def undo_last_step(self):
         # Remove the most recent planned move and update the cursor to the previous cell.

@@ -374,13 +374,21 @@ class SimulationManager:
 
     # Reset runtime state and rerun the existing simulation
     def rerun(self):
-        # Remove all vehicles before retoring their starting positions
+        # Remove all vehicles before restoring their starting positions
         for movable in self.movables:
             self.grid.remove_entity(movable)
         for movable in self.movables:
             movable.x_pos = movable.start_x
             movable.y_pos = movable.start_y
-            self.grid.add_entity(movable)
+            key = (movable.start_x, movable.start_y)
+            existing = self.grid.entities.get(key)
+            if movable.can_pass_through_obstacles and existing is not None:
+                self.grid._overlaid_entities[key] = existing
+                self.grid.add_entity(movable)
+            elif getattr(existing, "can_pass_through_obstacles", False):
+                self.grid._overlaid_entities[key] = movable
+            else:
+                self.grid.add_entity(movable)
 
             movable.health = movable.max_health
             movable.fire_damage_taken = 0

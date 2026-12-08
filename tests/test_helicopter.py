@@ -6,10 +6,11 @@ from grid_sim.grid import Grid
 from grid_sim.map_data import MapData, MovableSpawnData, ZoneData
 from grid_sim.map_editor import TOOL_HELICOPTER, MapEditor
 from grid_sim.map_runtime import build_runtime_world
-from grid_sim.metrics import Zone
+from grid_sim.metrics import EntityMetrics, Zone
 from grid_sim.sim_export import _overall_outcome, _stop_reason
 from grid_sim.simulation import SimulationManager
-from grid_sim.terrain import Water
+from grid_sim.stats import SimStats
+from grid_sim.terrain import Forest, Water
 
 
 def test_randomized_spawn_includes_one_helicopter():
@@ -393,3 +394,62 @@ def test_helicopter_map_data_round_trips_without_a_destination_objective():
     )
     assert reason["code"] == "completed_path_no_destination"
     assert _overall_outcome([{"stop_reason": reason}])["outcome"] == "success"
+
+
+def test_rerun_preserves_underlying_terrain_and_resets_helicopter_water(
+    headless_pygame,
+):
+    grid = Grid()
+    forest = Forest(1, 1)
+    grid.add_entity(forest)
+    heli = Helicopter((0, 170, 100), 1, 1)
+    heli.metrics = EntityMetrics(max_fuel=400.0, fuel=400.0, speed_tier="fast")
+    heli.drop_points.add((2, 1))
+    heli.has_water = True
+    heli._water_pickup_pending = True
+    grid.move_entity(heli, 1, 1, ignore_blocking=True, preserve_occupied=True)
+    # Place heli at (1, 1) over Forest by moving from (2, 1) -> (1, 1).
+    grid.remove_entity(heli)
+    heli.x_pos, heli.y_pos = 2, 1
+    grid.add_entity(heli)
+    grid.move_entity(heli, 1, 1, ignore_blocking=True, preserve_occupied=True)
+    grid.move_entity(heli, 3, 1, ignore_blocking=True, preserve_occupied=True)
+
+    sim = SimulationManager.__new__(SimulationManager)
+    sim.grid = grid
+    sim.movables = [heli]
+    sim.stats = SimStats()
+    sim.setup_exported = True
+    sim.initial_fire_positions = []
+    sim.paused = False
+    sim._simulation_accumulator_ms = 0.0
+    sim._last_frame_time_ms = 0
+    sim._last_fire_spread_time_ms = 0
+
+    sim.rerun()
+
+    assert sim.grid.is_forest(1, 1) is True
+    assert sim.grid.entities.get((1, 1)) is heli
+    assert heli.has_water is False
+    assert heli.is_waiting_for_water is False
+    assert heli.drop_points == {(2, 1)}
+
+
+def test_ground_vehicle_can_enter_cell_under_hovering_helicopter():
+    grid = Grid()
+    heli = Helicopter((0, 170, 100), 3, 3)
+    ground = Movable((0, 0, 255), 2, 3)
+    grid.add_entity(heli)
+    grid.add_entity(ground)
+
+    assert ground.plan_step(1, 0, grid) is True
+    assert ground.advance_one_step(grid) is True
+    assert grid.get_ground_entity(3, 3) is ground
+    assert grid.entities.get((3, 3)) is heli
+
+    # Still blocked when a Wall is underneath the Helicopter.
+    grid.add_entity(Wall(4, 3))
+    heli_over_wall = Helicopter((0, 170, 100), 5, 3)
+    grid.add_entity(heli_over_wall)
+    grid.move_entity(heli_over_wall, 4, 3, ignore_blocking=True, preserve_occupied=True)
+    assert ground.plan_step(1, 0, grid) is False
