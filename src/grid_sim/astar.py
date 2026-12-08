@@ -118,7 +118,7 @@ def astar_for_grid(
         x, y = cell
         if profile.ignore_blocking:
             occupant = grid.entities.get(cell)
-            if getattr(occupant, "entity_type", None) in ("movable", "helicopter"):
+            if getattr(occupant, "entity_type", None) == "helicopter":
                 return float("inf")
         elif grid.is_blocked(x, y):
             return float("inf")

@@ -162,3 +162,35 @@ def test_finishing_simulation_does_not_generate_json(tmp_path, monkeypatch):
     assert simulation.phase == PHASE_FINISHED
     simulation.stats.finalize.assert_called_once_with()
     assert list(tmp_path.iterdir()) == []
+
+
+def test_stop_reason_reports_vehicle_collision():
+    from grid_sim.entities import Movable
+    from grid_sim.sim_export import _stop_reason
+
+    vehicle = Movable((0, 0, 255), 0, 0)
+    vehicle.collided = True
+
+    stats_data = {
+        "steps_taken": 2,
+        "steps_planned": 5,
+    }
+
+    reason = _stop_reason(vehicle, stats_data)
+
+    assert reason["code"] == "vehicle_collision"
+
+    def test_stop_reason_reports_incomplete_path():
+        from grid_sim.entities import Movable
+        from grid_sim.sim_export import _stop_reason
+
+        vehicle = Movable((0, 0, 255), 0, 0)
+
+        stats_data = {
+            "steps_taken": 2,
+            "steps_planned": 5,
+        }
+
+        reason = _stop_reason(vehicle, stats_data)
+
+        assert reason["code"] == "incomplete_path"

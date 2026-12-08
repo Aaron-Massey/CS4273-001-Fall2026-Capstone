@@ -374,10 +374,22 @@ class SimulationManager:
 
     # Reset runtime state and rerun the existing simulation
     def rerun(self):
+        # Remove all vehicles before restoring their starting positions
         for movable in self.movables:
-            self.grid.move_entity(
-                movable, movable.start_x, movable.start_y, ignore_blocking=True
-            )
+            self.grid.remove_entity(movable)
+        for movable in self.movables:
+            movable.x_pos = movable.start_x
+            movable.y_pos = movable.start_y
+            key = (movable.start_x, movable.start_y)
+            existing = self.grid.entities.get(key)
+            if movable.can_pass_through_obstacles and existing is not None:
+                self.grid._overlaid_entities[key] = existing
+                self.grid.add_entity(movable)
+            elif getattr(existing, "can_pass_through_obstacles", False):
+                self.grid._overlaid_entities[key] = movable
+            else:
+                self.grid.add_entity(movable)
+
             movable.health = movable.max_health
             movable.fire_damage_taken = 0
             movable.time_in_fire = 0
@@ -423,6 +435,7 @@ class SimulationManager:
         self.restore_initial_fire()
         for movable in self.movables:
             movable.start_movement()
+            self.stats._ensure(movable)
 
     def stop(self):
         # Signal the outer game loop to leave the simulation screen.
@@ -450,14 +463,31 @@ class SimulationManager:
 
         self._simulation_accumulator_ms += max(delta_ms, 0)
 
-        while self._simulation_accumulator_ms >= self.timing.simulation_step_ms:
+        while (
+            self.phase == PHASE_MOVING
+            and self._simulation_accumulator_ms >= self.timing.simulation_step_ms
+        ):
             self._step_simulation()
             self._simulation_accumulator_ms -= self.timing.simulation_step_ms
+
+        if self.phase != PHASE_MOVING:
+            return
 
         if now_ms - self._last_fire_spread_time_ms >= self.timing.fire_tick_ms:
             # Fire spreads on its own timer, independently of entity movement ticks.
             self.grid.spread_fire()
             self._last_fire_spread_time_ms = now_ms
+
+    def _has_vehicle_collision(self, movable):
+        next_cell = movable.get_next_cell()
+
+        if next_cell is None:
+            return False
+        if isinstance(movable, Helicopter):
+            occupant = self.grid.entities.get(next_cell)
+            return isinstance(occupant, Helicopter) and occupant is not movable
+        occupant = self.grid.get_ground_entity(*next_cell)
+        return isinstance(occupant, Movable) and occupant is not movable
 
     def _step_simulation(self):
         # Advance every entity once, apply hazards, and update metrics for successful movement.
@@ -476,6 +506,14 @@ class SimulationManager:
                 self.stats.record_step(movable, False)
                 movable.apply_fire_damage(self.grid)
                 continue
+
+            if self._has_vehicle_collision(movable):
+                movable.collided = True
+                self.stats.record_step(movable, False)
+                self.stats.finalize()
+                self.phase = PHASE_FINISHED
+                self.paused = True
+                return
 
             moved = movable.advance_one_step(self.grid)
             movable.apply_fire_damage(self.grid)

@@ -116,7 +116,10 @@ class SimStats:
             window.blit(label, (cx + 16, cy + 8))
 
             # Status badge
-            if d["finished"]:
+            if entity.collided:
+                badge_text = "COLLISION"
+                badge_color = (240, 120, 120)
+            elif d["finished"]:
                 badge_text = "COMPLETE"
                 badge_color = (90, 220, 140)
             else:
