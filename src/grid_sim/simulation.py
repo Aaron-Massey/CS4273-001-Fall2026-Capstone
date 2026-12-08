@@ -45,7 +45,8 @@ class SimulationManager:
         self.paused = False
         self.running = True
 
-        self._randomize_zones()
+        self.zones: list[Zone] = []
+        self._objective_zones: dict[tuple[int, int], Zone] = {}
 
         self.movables: list[Movable] = []
         self.objective_cells: list[tuple[int, int]] = []
@@ -85,26 +86,21 @@ class SimulationManager:
         for attempt in range(1, MAX_MAP_GEN_ATTEMPTS + 1):
             self.movables = []
             self.grid = Grid()
-            self.start_zone = Zone(
-                "Start", x=1, y=1, width=4, height=4, color=(40, 80, 120)
-            )
-            self.dest_zone = Zone(
-                "Objective", x=24, y=24, width=4, height=4, color=(80, 120, 40)
-            )
+            self._randomize_zones()
 
             self._spawn_movables()
+            self.objective_cells = self._build_random_objective_cells()
+            self._register_zones()
+            self.grid.objective_cells = set(self.objective_cells)
 
-            # Generate terrain after spawning entities so walls avoid their starting positions.
+            # Generate walls after destination zones exist so every objective area is protected.
             entity_positions = [(m.x_pos, m.y_pos) for m in self.movables]
-            generate_walls(self.grid, self.start_zone, self.dest_zone, entity_positions)
+            generate_walls(self.grid, self.zones, entity_positions)
             self.grid.rand_gen_water()
             self.grid.rand_gen_barriers()
             self.grid.rand_gen_forest()
 
-            self.objective_cells = self._build_random_objective_cells()
-
             self._assign_objectives_and_metrics(randomize_metrics=False)
-            self.grid.objective_cells = set(self.objective_cells)
             self.grid.rand_gen_fire(
                 self.movables,
                 min_cluster_distance=8,
@@ -136,6 +132,8 @@ class SimulationManager:
         self.start_zone = world.start_zone
         self.dest_zone = world.dest_zone
         self.objective_cells = world.objective_cells or self._build_objective_cells()
+        self.grid.objective_cells.update(self.objective_cells)
+        self._register_zones()
         self.initial_fire_positions = list(world.initial_fire_positions)
         self.source_map_data = map_data
         self._assign_objectives_and_metrics(randomize_metrics=False)
@@ -171,6 +169,7 @@ class SimulationManager:
             self.start_zone.width,
             self.start_zone.height,
             self.start_zone.color,
+            "start",
         )
         dest_zone = ZoneData(
             self.dest_zone.name,
@@ -179,6 +178,7 @@ class SimulationManager:
             self.dest_zone.width,
             self.dest_zone.height,
             self.dest_zone.color,
+            "destination",
         )
         return MapData(
             name=name or (self.source_map_data.name if self.source_map_data else "map"),
@@ -224,6 +224,9 @@ class SimulationManager:
 
     def _build_objective_cells(self) -> list[tuple[int, int]]:
         # Prefer spread-out cells in the destination zone, then fill remaining open cells as needed.
+        destination_count = sum(
+            movable.requires_destination for movable in self.movables
+        )
         preferred_cells = [
             (self.dest_zone.x + 1, self.dest_zone.y + 1),
             (
@@ -239,19 +242,19 @@ class SimulationManager:
             if self.dest_zone.contains(*cell) and not self.grid.is_blocked(*cell):
                 open_cells.append(cell)
 
-        if len(open_cells) < len(self.movables):
+        if len(open_cells) < destination_count:
             for cell in self.dest_zone.all_cells():
                 if cell not in open_cells and not self.grid.is_blocked(*cell):
                     open_cells.append(cell)
-                if len(open_cells) >= len(self.movables):
+                if len(open_cells) >= destination_count:
                     break
 
-        if len(open_cells) < len(self.movables):
+        if len(open_cells) < destination_count:
             raise RuntimeError(
                 "Not enough open cells inside the objective zone for all entities."
             )
 
-        return open_cells[: len(self.movables)]
+        return open_cells[:destination_count]
 
     def _build_random_objective_cells(self) -> list[tuple[int, int]]:
         # Pick distinct goals across the map, away from the starting area and vehicles.
@@ -303,10 +306,8 @@ class SimulationManager:
 
     def _assign_objectives_and_metrics(self, randomize_metrics: bool):
         # Give each entity a unique objective when possible and reset its mission tracking state.
-        available = list(self.objective_cells)
-        random.shuffle(available)
-
-        for movable in self.movables:
+        for vehicle_number, movable in enumerate(self.movables, start=1):
+            movable.vehicle_number = vehicle_number
             if (
                 randomize_metrics
                 or not hasattr(movable, "metrics")
@@ -327,7 +328,21 @@ class SimulationManager:
 
             movable.metrics.destination_zone = self.dest_zone
             if movable.requires_destination:
-                movable.metrics.objective_cell = available.pop() if available else None
+                destination_index = sum(
+                    1
+                    for prior_movable in self.movables[: vehicle_number - 1]
+                    if prior_movable.requires_destination
+                )
+                objective_cell = (
+                    self.objective_cells[destination_index]
+                    if destination_index < len(self.objective_cells)
+                    else None
+                )
+                movable.metrics.objective_cell = objective_cell
+                if objective_cell is not None:
+                    movable.metrics.destination_zone = self._objective_zones.get(
+                        objective_cell, self.dest_zone
+                    )
             else:
                 movable.metrics.destination_zone = None
                 movable.metrics.objective_cell = None
@@ -572,8 +587,8 @@ class SimulationManager:
         min_distance = (GRID_WIDTH + GRID_HEIGHT) // 2
 
         for _ in range(max_attempts):
-            sx = random.randint(0, GRID_WIDTH - zone_size)
-            sy = random.randint(0, GRID_HEIGHT - zone_size)
+            sx = 1
+            sy = 1
 
             dx = random.randint(0, GRID_WIDTH - zone_size)
             dy = random.randint(0, GRID_HEIGHT - zone_size)
@@ -588,10 +603,40 @@ class SimulationManager:
             if dist < min_distance:
                 continue
 
-            self.start_zone = Zone("Start", sx, sy, zone_size, zone_size, (40, 80, 120))
+            self.start_zone = Zone(
+                "Start", sx, sy, zone_size, zone_size, (40, 80, 120), "start"
+            )
             self.dest_zone = Zone(
-                "Objective", dx, dy, zone_size, zone_size, (80, 120, 40)
+                "Objective",
+                dx,
+                dy,
+                zone_size,
+                zone_size,
+                (80, 120, 40),
+                "destination",
             )
             return
 
         raise RuntimeError("Failed to generate valid zones")
+
+    def _register_zones(self):
+        """Register the start zone and one 3x3 destination zone per objective cell."""
+        self._objective_zones = {}
+        self.zones = [self.start_zone]
+        for vehicle_number, movable in enumerate(self.movables, start=1):
+            movable.vehicle_number = vehicle_number
+        destination_movables = [
+            movable for movable in self.movables if movable.requires_destination
+        ]
+        for movable, (x, y) in zip(destination_movables, self.objective_cells):
+            zone = Zone(
+                f"Objective {movable.vehicle_number}",
+                x - 1,
+                y - 1,
+                3,
+                3,
+                self.dest_zone.color,
+                "destination",
+            )
+            self._objective_zones[(x, y)] = zone
+            self.zones.append(zone)

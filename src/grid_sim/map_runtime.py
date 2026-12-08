@@ -46,6 +46,7 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
         start_zone_data.width,
         start_zone_data.height,
         start_zone_data.color,
+        "start",
     )
     dest_zone = Zone(
         dest_zone_data.name,
@@ -54,6 +55,7 @@ def build_runtime_world(map_data: MapData) -> RuntimeWorld:
         dest_zone_data.width,
         dest_zone_data.height,
         dest_zone_data.color,
+        "destination",
     )
 
     # Add terrain tiles to the map grid.

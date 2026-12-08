@@ -168,14 +168,20 @@ class SimulationRenderer:
         self.window.blit(text, text.get_rect(center=rect.center))
 
     def _draw_zones(self, simulation, surface):
-        # Zones draw themselves using grid coordinates beneath terrain and entities.
-        for zone in (simulation.start_zone, simulation.dest_zone):
+        # Registered zones draw beneath terrain and entities.
+        zones = getattr(
+            simulation, "zones", (simulation.start_zone, simulation.dest_zone)
+        )
+        for zone in zones:
             zone.draw(surface)
 
     def _draw_zone_labels(self, simulation, surface):
         # Draw zone labels above grid terrain/entities so obstacles do not cover the text.
         max_x = surface.get_width()
-        for zone in (simulation.start_zone, simulation.dest_zone):
+        zones = getattr(
+            simulation, "zones", (simulation.start_zone, simulation.dest_zone)
+        )
+        for zone in zones:
             if not zone.name:
                 continue
             label = self.font.render(zone.name, True, (200, 200, 220))

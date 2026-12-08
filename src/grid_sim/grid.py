@@ -204,7 +204,10 @@ class Grid:
             while attempts < 100:
                 sx = random.randint(2, GRID_WIDTH - 3)
                 sy = random.randint(2, GRID_HEIGHT - 3)
-                if (sx, sy) not in self.entities:
+                if (sx, sy) not in self.entities and (
+                    sx,
+                    sy,
+                ) not in self.objective_cells:
                     break
                 attempts += 1
             else:
@@ -218,7 +221,11 @@ class Grid:
                 random.shuffle(frontier)
                 cx, cy = frontier.pop()
 
-                if (cx, cy) in placed or (cx, cy) in self.entities:
+                if (
+                    (cx, cy) in placed
+                    or (cx, cy) in self.entities
+                    or (cx, cy) in self.objective_cells
+                ):
                     continue
                 if not (0 <= cx < GRID_WIDTH and 0 <= cy < GRID_HEIGHT):
                     continue
@@ -245,7 +252,10 @@ class Grid:
             while attempts < 100:
                 cx = random.randint(1, GRID_WIDTH - 2)
                 cy = random.randint(1, GRID_HEIGHT - 2)
-                if (cx, cy) not in self.entities:
+                if (cx, cy) not in self.entities and (
+                    cx,
+                    cy,
+                ) not in self.objective_cells:
                     break
                 attempts += 1
             else:
@@ -262,6 +272,7 @@ class Grid:
                     0 <= bx < GRID_WIDTH
                     and 0 <= by < GRID_HEIGHT
                     and (bx, by) not in self.entities
+                    and (bx, by) not in self.objective_cells
                 ):
                     self.add_entity(Barrier(bx, by))
 
@@ -279,7 +290,10 @@ class Grid:
             while attempts < 100:
                 sx = random.randint(2, GRID_WIDTH - 3)
                 sy = random.randint(2, GRID_HEIGHT - 3)
-                if (sx, sy) not in self.entities:
+                if (sx, sy) not in self.entities and (
+                    sx,
+                    sy,
+                ) not in self.objective_cells:
                     break
                 attempts += 1
             else:
@@ -293,7 +307,11 @@ class Grid:
                 random.shuffle(frontier)
                 cx, cy = frontier.pop()
 
-                if (cx, cy) in placed or (cx, cy) in self.entities:
+                if (
+                    (cx, cy) in placed
+                    or (cx, cy) in self.entities
+                    or (cx, cy) in self.objective_cells
+                ):
                     continue
                 if not (0 <= cx < GRID_WIDTH and 0 <= cy < GRID_HEIGHT):
                     continue

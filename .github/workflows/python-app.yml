@@ -19,69 +19,76 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Install the latest version of uv
-        uses: astral-sh/setup-uv@main
+        uses: astral-sh/setup-uv@v5
         with:
-          enable-cache: true # Cache the dependencies to speed up aciton runtime
+          enable-cache: true
 
       - name: Set up Python
-        run: |
-          uv python install 3.13
+        run: uv python install 3.13
 
       - name: Install Dependencies
-        run: |
-          uv sync --dev --python 3.13
+        run: uv sync --dev --python 3.13
 
       - name: Run Tests (Pytest)
-        run: |
-          uv run pytest -v
+        run: uv run pytest -v
 
   check-formatting:
     name: Check formatting (Ruff)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout Code
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref }}
 
-        uses: actions/checkout@v4
       - name: Install the latest version of uv
         uses: astral-sh/setup-uv@v5
         with:
-          enable-cache: true # Cache the dependencies to speed up aciton runtime
+          enable-cache: true
 
       - name: Set up Python
-        run: |
-          uv python install 3.13
+        run: uv python install 3.13
 
       - name: Install Dependencies
-        run: |
-          uv sync --dev --python 3.13
+        run: uv sync --dev --python 3.13
 
-      - name: Lint and Format Check (Ruff)
+      - name: Lint and Format (Ruff)
         run: |
-          uv run ruff check .
-          uv run ruff format --check .
+          uv run ruff check --fix .
+          uv run ruff format .
+
+      - name: Commit changes
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --staged --quiet; then
+            git commit -m "style(auto): format using ruff"
+            git push
+          fi
 
   check-typing:
     name: Check static-types (mypy)
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install the latest version of uv
         uses: astral-sh/setup-uv@v5
         with:
-          enable-cache: true # Cache the dependencies to speed up aciton runtime
+          enable-cache: true
 
       - name: Set up Python
-        run: |
-          uv python install 3.13
+        run: uv python install 3.13
 
       - name: Install Dependencies
-        run: |
-          uv sync --dev --python 3.13
+        run: uv sync --dev --python 3.13
 
       - name: Static Type Check (Mypy)
-        run: |
-          # Checks src directory or project root for type errors
-          uv run mypy src/ --ignore-missing-imports
+        run: uv run mypy src/ --ignore-missing-imports
