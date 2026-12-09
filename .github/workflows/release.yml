@@ -1,0 +1,119 @@
+name: Release Binaries
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag label for archive filenames (defaults to ref name)
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }}-${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            arch: x64
+            runner: windows-latest
+            ext: zip
+            sep: ";"
+          - os: windows
+            arch: arm64
+            runner: windows-11-arm
+            ext: zip
+            sep: ";"
+          - os: macos
+            arch: x64
+            runner: macos-15-intel
+            ext: zip
+            sep: ":"
+          - os: macos
+            arch: arm64
+            runner: macos-latest
+            ext: zip
+            sep: ":"
+          - os: linux
+            arch: x64
+            runner: ubuntu-latest
+            ext: tar.gz
+            sep: ":"
+          - os: linux
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            ext: tar.gz
+            sep: ":"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.13
+
+      - name: Sync Dependencies
+        run: uv sync --python 3.13
+
+      - name: Resolve Release Tag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build Executable (PyInstaller)
+        shell: bash
+        run: |
+          printf 'from grid_sim.__main__ import main\nmain()\n' > "${RUNNER_TEMP}/grid_sim_entry.py"
+          uv run --python 3.13 --with pyinstaller pyinstaller \
+            --noconfirm \
+            --clean \
+            --onedir \
+            --windowed \
+            --name grid_sim \
+            --paths src \
+            --add-data "src/grid_sim/missions${{ matrix.sep }}grid_sim/missions" \
+            --add-data "user_manual.md${{ matrix.sep }}." \
+            "${RUNNER_TEMP}/grid_sim_entry.py"
+
+      - name: Package Release Archive
+        shell: bash
+        run: |
+          mkdir -p release
+          ARCHIVE_BASE="release/grid_sim-${{ steps.meta.outputs.tag }}-${{ matrix.os }}-${{ matrix.arch }}"
+          FMT="zip"
+          if [ "${{ matrix.ext }}" = "tar.gz" ]; then
+            FMT="gztar"
+          fi
+          uv run --python 3.13 python -c "import shutil; shutil.make_archive('${ARCHIVE_BASE}', '${FMT}', root_dir='dist', base_dir='grid_sim')"
+
+      - name: Upload Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grid_sim-${{ matrix.os }}-${{ matrix.arch }}
+          path: release/grid_sim-${{ steps.meta.outputs.tag }}-${{ matrix.os }}-${{ matrix.arch }}.${{ matrix.ext }}
+
+      - name: Attach to GitHub Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/grid_sim-${{ steps.meta.outputs.tag }}-${{ matrix.os }}-${{ matrix.arch }}.${{ matrix.ext }}
