@@ -1,5 +1,6 @@
 """Desktop launcher for randomized simulations, saved missions and the editor."""
 
+import sys
 from pathlib import Path
 
 import pygame
@@ -30,6 +31,11 @@ TABS = [
 _dark_mode = True
 
 
+def _user_manual_path() -> Path:
+    base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
+    return base_dir / "user_manual.md"
+
+
 class LauncherState:
     def __init__(self):
         self.selected = 0
@@ -48,9 +54,7 @@ class LauncherState:
         self.manual_scroll = 0
         self.manual_max = 0
         try:
-            self.manual_text = (
-                Path(__file__).resolve().parents[2] / "user_manual.md"
-            ).read_text(encoding="utf-8")
+            self.manual_text = _user_manual_path().read_text(encoding="utf-8")
         except OSError as exc:
             self.manual_text = f"Unable to open user_manual.md: {exc}"
 
