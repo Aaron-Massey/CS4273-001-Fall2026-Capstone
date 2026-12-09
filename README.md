@@ -17,38 +17,40 @@ A simulation-based research project focused on autonomous and operator-assisted 
 ## Project Structure
 
 ```
-├── .github/workflows/       # CI workflows (pytest, ruff, mypy, PR title lint)
+├── .github/workflows/       # CI & release workflows (pytest, ruff, mypy, PR lint, multi-platform builds)
 ├── src/
 │   ├── main.py              # Standalone waypoint-following demo (pygame)
 │   └── grid_sim/
 │       ├── __init__.py
-│       ├── __main__.py      # Application entry point (launcher, simulation, editor)
-│       ├── astar.py         # A* pathfinding for raw grids and simulation Grid
-│       ├── camera.py        # Viewport camera and panning/zoom controls
+│       ├── __main__.py      # Application entry point (--dev flag, launcher, simulation, editor)
+│       ├── astar.py         # A* pathfinding, fuel cost, and fire-survival checks
+│       ├── camera.py        # Viewport camera and panning controls
 │       ├── checks.py        # Local runner for ruff, mypy, and pytest
-│       ├── config.py        # Grid dimensions, colors, FPS
+│       ├── config.py        # Grid dimensions, colors, render Z-levels, FPS
+│       ├── dev_mode.py      # Dev mode debug logging, inspection, and visual overlays
+│       ├── display.py       # Resizable viewport scaling and mouse coordinate mapping
 │       ├── entities.py      # Entity, Wall, Fire, Movable, Helicopter
 │       ├── game.py          # Main simulation loop and phase management
-│       ├── generation.py    # Procedural map/terrain generation
+│       ├── generation.py    # Procedural map generation and MapValidator strategies
 │       ├── grid.py          # Grid state, terrain queries, fire spread
 │       ├── input_handler.py # Keyboard and mouse input handling
 │       ├── launcher.py      # Start menu and map selection screen
+│       ├── launcher_theme.py # Launcher light/dark theme palettes
+│       ├── manual_view.py   # In-app user manual viewer
 │       ├── map_data.py      # Serializable map data models
 │       ├── map_editor.py    # Interactive map editor
 │       ├── map_runtime.py   # Runtime world builder from MapData
 │       ├── map_storage.py   # Map save/load persistence
 │       ├── metrics.py       # Fuel model, speed tiers, zone tracking, path cost
 │       ├── phases.py        # Simulation phase definitions
-│       ├── renderer.py      # Grid, HUD, and summary rendering
+│       ├── renderer.py      # Z-level sorted grid, HUD, and summary rendering
 │       ├── sim_export.py    # Simulation result JSON export
 │       ├── simulation.py    # SimulationManager state and turn execution
 │       ├── stats.py         # Per-entity stat tracking and summary screen
 │       ├── terrain.py       # Water, Barrier, Forest terrain types and multipliers
 │       ├── vehicle_profiles.py # Per-vehicle terrain, fire, and proximity penalties
 │       └── missions/        # Saved/built-in mission maps
-├── tests/
-│   ├── test_astar.py        # A* and vehicle penalty unit tests
-│   └── test_helicopter.py   # Helicopter and map editor unit tests
+├── tests/                   # Unit test suite (A*, camera, dev mode, display, generation, entities, etc.)
 ├── pyproject.toml           # Project metadata, dependencies, and tool config
 ├── uv.lock                  # Locked dependency versions
 └── user_manual.md           # User manual
@@ -60,18 +62,18 @@ A simulation-based research project focused on autonomous and operator-assisted 
 
 The sim runs in three phases: Planning, Movement, and Finished.
 
-- **Planning** — select entities by clicking, lay out paths with arrow keys, undo steps with Backspace, or clear with C
-- **Movement** — entities execute planned paths step by step with live fuel and health tracking
-- **Finished** — summary screen shows per-entity stats including steps, efficiency, fuel burned, fire damage taken, and zone completion
+- **Planning**: select entities by clicking, lay out paths with arrow keys, undo steps with Backspace, or clear with C (click planned Helicopter tiles to toggle water drops)
+- **Movement**: entities execute planned paths step by step with live fuel, health, and collision checks
+- **Finished**: summary screen shows per-entity stats including steps, efficiency, fuel burned, fire damage taken, collisions, and zone completion
 
 **Entity Metrics**
 
 Each entity has randomized attributes assigned at spawn:
 - Rescue vehicle type (ambulance, fire engine, brush truck, tanker, or search and rescue truck)
-- Speed tier (slow / medium / fast) — controls fuel burn rate per step
-- Fuel tank — limits total movement distance
-- Proximity radius — detection range for nearby entities (visualized as a translucent circle during movement)
-- Health — entities take damage from fire and are destroyed if health reaches zero
+- Speed tier (slow / medium / fast): controls fuel burn rate per step
+- Fuel tank: limits total movement distance
+- Proximity radius: detection range for nearby entities (visualized as a translucent circle during movement)
+- Health: entities take damage from fire and are destroyed if health reaches zero
 
 **Fire and Damage**
 
@@ -79,25 +81,29 @@ Each entity has randomized attributes assigned at spawn:
 - Entities standing on a fire tile take direct damage; entities adjacent to fire take reduced damage
 - Damage scales with consecutive ticks of exposure (up to 2x multiplier)
 - Destroyed entities stop moving and are marked as incomplete in the summary
-- Helicopters can fly through obstacles, are immune to fire damage, and complete routes without a destination objective
+- Helicopters can fly over obstacles and ground vehicles, are immune to fire damage, can pick up water over Water tiles and drop it on marked path tiles to extinguish and protect a 3x3 area, and complete routes without a destination objective
 
 **Environment**
 
-- Randomly generated walls and fire clusters on each run
-- Start and destination zones are rendered as colored regions with labels
+- Randomly generated walls, water, forest, barriers, and fire clusters on each run
+- Randomized maps scatter per-vehicle 3x3 objective zones across the map and validate A* reachability, fuel feasibility, and fire survival before starting
+- Start and objective zones are rendered as colored regions with outlined labels
 
 **Controls**
 
-| Key        | Action                                       |
-| ---------- | -------------------------------------------- |
-| Click      | Select an entity                             |
-| Arrow keys | Add a step to the selected entity's plan     |
-| Backspace  | Undo last planned step                       |
-| C          | Clear selected entity's plan                 |
-| Enter      | Start simulation (from Planning or Finished) |
-| Space      | Pause / resume                               |
-| R          | Reset everything                             |
-| ESC        | Quit (Main.py only)                          |
+| Key / Input | Action |
+| --- | --- |
+| Click unit | Select an entity |
+| Click Helicopter path tile | Toggle a water drop at that tile |
+| Arrow keys | Add a step to the selected entity's plan |
+| W, A, S, D | Move the camera |
+| Backspace | Undo last planned step |
+| C | Clear selected entity's plan |
+| J | Retry setup JSON export if initial save fails |
+| Enter | Start simulation (from Planning or Finished) |
+| Space | Pause / resume |
+| R | Reset everything |
+| Esc / B | Return to launcher or map editor (Esc quits `main.py`) |
 
 ## Dependencies
 
@@ -124,9 +130,14 @@ uv sync --dev
 # Grid simulation (launcher, simulation, and map editor)
 uv run grid_sim
 
+# Enable dev mode (debug prints and visual overlay helpers)
+uv run grid_sim --dev
+
 # Standalone waypoint demo
 uv run waypoint_demo
 ```
+
+Pre-built 64-bit desktop executables for Windows (`x64`, `ARM64`), macOS (`x64`, `ARM64`), and Linux (`x64`, `ARM64`) are also attached to published GitHub Releases via `.github/workflows/release.yml`.
 
 ## Running Tests
 
