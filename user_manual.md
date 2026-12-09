@@ -15,12 +15,13 @@ uv sync
 uv run grid_sim
 ```
 
-`uv sync` creates or updates the project environment and installs the application and its dependencies. `uv run grid_sim` opens the launcher. If the environment is already active and the project is installed, `grid_sim` or `python -m grid_sim` can also launch it.
+`uv sync` creates or updates the project environment and installs the application and its dependencies. `uv run grid_sim` opens the launcher (pass `--dev` to enable dev-mode debug prints). If the environment is already active and the project is installed, `grid_sim` or `python -m grid_sim` can also launch it. Pre-built standalone executables for Windows, macOS, and Linux are also available on GitHub Releases.
 
-To run the project tests:
+To run the project tests or full quality checks:
 
 ```powershell
-uv run pytest test_astar_combined.py
+uv run pytest -v
+uv run check
 ```
 
 ## Launcher
@@ -56,7 +57,7 @@ The simulation board is a 60 by 45 grid (with a scrollable camera viewport). In 
 | Escape or B | Return to the previous screen |
 | Click **Back to launcher/editor** | Return to the displayed destination |
 
-While units move, the panel shows fuel, health, fire exposure, and objective progress. Space pauses or resumes execution. If all planned routes finish, units run out of fuel, or units are destroyed, the simulation enters the **Finished** phase and displays a summary. Press Enter to run the same scenario again, or R to reset it. Use the Back button, Escape, or B to leave.
+While units move, the panel shows fuel, health, fire exposure, and objective progress. Space pauses or resumes execution. If all planned routes finish, units run out of fuel, units are destroyed, or a vehicle collision occurs, the simulation enters the **Finished** phase and displays a summary. Press Enter to run the same scenario again, or R to reset it. Use the Back button, Escape, or B to leave.
 
 ## Map Editor
 
@@ -90,12 +91,12 @@ The included missions, **Pine Ridge Wildfire Response** and **The Ring of Fire**
 - **Walls and barriers** block unit movement. A route may still be blocked during execution if another unit occupies its next cell.
 - **Water and forest** are passable terrain. In the current simulation, terrain-specific fuel modifiers and forest concealment are not applied to movement or detection; route cost estimates use the unit's speed tier only.
 - **Fire** spreads to neighboring cells during execution. A unit standing on fire takes direct damage; a unit beside fire takes less damage. Repeated exposure increases damage, and an exposed unit is destroyed when its health reaches zero.
-- **Helicopters** are always labeled “Helicopter,” use the fastest speed tier, and have a 200-unit fuel capacity. They can be manually routed through walls, barriers, and other blocking terrain without removing that terrain, are immune to fire damage, and have no destination objective; completing their planned route counts as a completed path.
+- **Helicopters** are always labeled “Helicopter,” use the fastest speed tier, and have a 400-unit fuel capacity. They can fly over walls, barriers, and ground vehicles (avoiding other helicopters), are immune to fire damage, and have no destination objective; completing their planned route counts as a completed path. When flying over a Water tile, a Helicopter picks up water and can drop it on marked path tiles to extinguish and fireproof a 3x3 area.
 - **Speed tier and fuel** are assigned to units. The tier determines fuel consumed for each successful movement step; units that cannot pay for a step stop. The planning panel's estimated cost is based on route length and that per-step fuel rate.
 - **Proximity radius** is shown as a circle while units are moving. Units detected within that radius are tracked in the metrics.
-- **Objective cells** are highlighted on the board and assigned to individual units when available. Reaching an assigned objective is reported as mission success.
+- **Objective cells** are highlighted on the board inside 3x3 objective zones and assigned to individual ground units when available. Reaching an assigned objective is reported as mission success.
 
-The randomized scenario generates a new layout with vehicle destinations scattered around the map when started from the launcher. Resetting or rerunning the current scenario restores its original layout and initial fire positions.
+The randomized scenario generates a new layout with vehicle destinations scattered around the map and validates via A* that every ground unit has a reachable, fuel-feasible, and fire-survivable route. Resetting or rerunning the current scenario restores its original layout and initial fire positions.
 
 ## Results and Saved Data
 
